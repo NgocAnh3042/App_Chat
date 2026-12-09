@@ -10,6 +10,27 @@ public final class Protocol {
     public static final String DISCONNECT = "DISCONNECT";
     public static final String ERROR = "ERROR";
 
+    // Xác thực (Authentication)
+    public static final String AUTH_PREFIX = "__AUTH__";
+    public static final String AUTH_LOGIN = "AUTH_LOGIN";
+    public static final String AUTH_CHECK_EXISTS = "AUTH_CHECK_EXISTS";
+    public static final String AUTH_REGISTER = "AUTH_REGISTER";
+    public static final String AUTH_SEND_OTP = "AUTH_SEND_OTP";
+    public static final String AUTH_VERIFY_OTP = "AUTH_VERIFY_OTP";
+    public static final String AUTH_RESET_PASSWORD = "AUTH_RESET_PASSWORD";
+
+    // Mã kết quả xác thực
+    public static final String AUTH_OK = "OK";
+    public static final String AUTH_INVALID_CREDENTIALS = "INVALID_CREDENTIALS";
+    public static final String AUTH_USER_EXISTS = "USER_EXISTS";
+    public static final String AUTH_USER_NOT_FOUND = "USER_NOT_FOUND";
+    public static final String AUTH_INVALID_INPUT = "INVALID_INPUT";
+    public static final String AUTH_INVALID_OTP = "INVALID_OTP";
+    public static final String AUTH_OTP_EXPIRED = "OTP_EXPIRED";
+    public static final String AUTH_RATE_LIMITED = "RATE_LIMITED";
+    public static final String AUTH_MAIL_ERROR = "MAIL_ERROR";
+    public static final String AUTH_SERVER_ERROR = "SERVER_ERROR";
+
     // Tin nhắn riêng tư & lịch sử
     public static final String MESSAGE = "MESSAGE";
     public static final String TEXT = "TEXT";

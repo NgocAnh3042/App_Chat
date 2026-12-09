@@ -1,5 +1,6 @@
 package com.example.social_network_application.Client.Controller;
 
+import com.example.social_network_application.Client.Config.ServerConfig;
 import com.example.social_network_application.Client.Model.UserSession;
 import com.example.social_network_application.Client.Network.ChatSocketClient;
 import com.example.social_network_application.Client.Service.VoiceRecorderService;
@@ -155,7 +156,7 @@ public class Chat_App_Controller {
         }
 
         socketClient = new ChatSocketClient(createPacketListener());
-        if (!socketClient.connect(Constants.DEFAULT_HOST, Constants.PORT)) {
+        if (!socketClient.connect(ServerConfig.getHost(), ServerConfig.getPort())) {
             return;
         }
         try {

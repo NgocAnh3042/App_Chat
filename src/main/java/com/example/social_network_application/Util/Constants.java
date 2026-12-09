@@ -11,4 +11,16 @@ public class Constants {
     public static final int DEFAULT_AUDIO_SAMPLE_RATE = 44100;
     public static final int DEFAULT_AUDIO_SAMPLE_BITS = 16;
     public static final int DEFAULT_AUDIO_CHANNELS = 1;
+
+    // Cấu hình xác thực & bảo vệ socket
+    public static final int AUTH_CONNECT_TIMEOUT_MS = 5_000;
+    public static final int AUTH_READ_TIMEOUT_MS = 10_000;
+    public static final int AUTH_MAIL_READ_TIMEOUT_MS = 20_000;
+    public static final int AUTH_SERVER_SOCKET_TIMEOUT_MS = 10_000;
+    public static final int MAX_AUTH_FIELD_BYTES = 1024;
+    public static final int MAX_AUTH_AVATAR_BYTES = 2048;
+    public static final long OTP_EXPIRY_MILLIS = 5 * 60 * 1000L;
+    public static final int AUTH_RATE_LIMIT_MAX_FAILURES = 5;
+    public static final long AUTH_RATE_LIMIT_WINDOW_MS = 60_000L;
+    public static final long AUTH_RATE_LIMIT_BLOCK_MS = 60_000L;
 }

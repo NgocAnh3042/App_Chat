@@ -1,5 +1,6 @@
 package com.example.social_network_application.Server.Handler;
 
+import com.example.social_network_application.Server.Controller.AuthController;
 import com.example.social_network_application.Server.Controller.ClientController;
 import com.example.social_network_application.Server.Controller.MessageController;
 import com.example.social_network_application.Server.Controller.PostController;
@@ -16,13 +17,22 @@ public class ClientSessionHandler {
     private final ClientController clientController;
     private final MessageController messageController;
     private final PostController postController;
+    private final AuthController authController;
 
     public ClientSessionHandler(ClientController clientController,
                                 MessageController messageController,
                                 PostController postController) {
+        this(clientController, messageController, postController, null);
+    }
+
+    public ClientSessionHandler(ClientController clientController,
+                                MessageController messageController,
+                                PostController postController,
+                                AuthController authController) {
         this.clientController = clientController;
         this.messageController = messageController;
         this.postController = postController;
+        this.authController = authController;
     }
 
     private static String safeStr(String value) {
@@ -69,10 +79,22 @@ public class ClientSessionHandler {
         Client client = null;
         boolean disconnected = false;
         try {
+            socket.setSoTimeout(Constants.AUTH_SERVER_SOCKET_TIMEOUT_MS);
             DataInputStream input = new DataInputStream(socket.getInputStream());
 
-            String id = input.readUTF();
+            String firstToken = AuthController.readBoundedUTF(input, Constants.MAX_AUTH_FIELD_BYTES);
+            if (Protocol.AUTH_PREFIX.equals(firstToken)) {
+                if (authController != null) {
+                    String clientIp = socket.getInetAddress() != null ? socket.getInetAddress().getHostAddress() : "";
+                    DataOutputStream output = new DataOutputStream(socket.getOutputStream());
+                    authController.handleAuthRequest(input, output, clientIp);
+                }
+                return;
+            }
+
+            String id = firstToken;
             String username = input.readUTF();
+            socket.setSoTimeout(0);
             client = new Client(id, username, socket);
             clientController.addClient(client);
 
