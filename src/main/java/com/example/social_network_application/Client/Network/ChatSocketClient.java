@@ -76,7 +76,7 @@ public class ChatSocketClient {
             out = new DataOutputStream(socket.getOutputStream());
             return true;
         } catch (Exception e) {
-            System.err.println("[CLIENT] Không thể kết nối tới server localhost:1234. Hãy chạy Server trước!");
+            System.err.println("[CLIENT] Không thể kết nối tới server " + host + ":" + port + ". Hãy chạy Server trước!");
             e.printStackTrace();
             return false;
         }

@@ -1,0 +1,74 @@
+package com.example.social_network_application.Client.Config;
+
+import com.example.social_network_application.Util.Constants;
+
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Properties;
+
+/**
+ * Đọc địa chỉ host và port của Server theo thứ tự ưu tiên:
+ * 1. Tham số JVM -Dwavetalk.host / -Dwavetalk.port
+ * 2. File client.properties tại thư mục chạy ứng dụng (khóa host, port)
+ * 3. Giá trị mặc định Constants.DEFAULT_HOST / Constants.PORT
+ */
+public final class ServerConfig {
+    private static final String CONFIG_FILE = "client.properties";
+
+    private ServerConfig() {
+    }
+
+    public static String getHost() {
+        String sysHost = System.getProperty("wavetalk.host");
+        if (sysHost != null && !sysHost.trim().isEmpty()) {
+            return sysHost.trim();
+        }
+        Properties props = loadProperties();
+        String propHost = props.getProperty("host");
+        if (propHost != null && !propHost.trim().isEmpty()) {
+            return propHost.trim();
+        }
+        return Constants.DEFAULT_HOST;
+    }
+
+    public static int getPort() {
+        Integer sysPort = parseValidPort(System.getProperty("wavetalk.port"));
+        if (sysPort != null) {
+            return sysPort;
+        }
+        Properties props = loadProperties();
+        Integer propPort = parseValidPort(props.getProperty("port"));
+        if (propPort != null) {
+            return propPort;
+        }
+        return Constants.PORT;
+    }
+
+    private static Properties loadProperties() {
+        Properties props = new Properties();
+        Path path = Path.of(CONFIG_FILE);
+        if (Files.isRegularFile(path)) {
+            try (InputStream in = new FileInputStream(path.toFile())) {
+                props.load(in);
+            } catch (IOException ignored) {
+                // Bỏ qua nếu không đọc được file, dùng giá trị mặc định
+            }
+        }
+        return props;
+    }
+
+    private static Integer parseValidPort(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            int p = Integer.parseInt(raw.trim());
+            return (p >= 1 && p <= 65535) ? p : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+}

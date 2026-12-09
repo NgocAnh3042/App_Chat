@@ -1,0 +1,3 @@
+# Sao chep file nay thanh client.properties (cung thu muc chay ung dung) de cau hinh dia chi Server LAN
+host=localhost
+port=1234
