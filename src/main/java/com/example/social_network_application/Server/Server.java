@@ -1,10 +1,15 @@
 package com.example.social_network_application.Server;
 
+import com.example.social_network_application.Server.Controller.AuthController;
 import com.example.social_network_application.Server.Controller.ClientController;
 import com.example.social_network_application.Server.Controller.MessageController;
 import com.example.social_network_application.Server.Controller.PostController;
 import com.example.social_network_application.Server.Handler.ClientSessionHandler;
 import com.example.social_network_application.Server.Model.Client;
+import com.example.social_network_application.Server.Repository.AuthRepository;
+import com.example.social_network_application.Server.Service.AuthRateLimiter;
+import com.example.social_network_application.Server.Service.MailService;
+import com.example.social_network_application.Server.Service.OtpService;
 import com.example.social_network_application.Util.Constants;
 
 import java.io.IOException;
@@ -23,16 +28,30 @@ public class Server {
     private final MessageController messageController = new MessageController(clients);
     private final ClientController clientController = new ClientController(clients);
     private final PostController postController = new PostController(messageController);
-    private final ClientSessionHandler sessionHandler = new ClientSessionHandler(
-            clientController, messageController, postController
-    );
+    private final ClientSessionHandler sessionHandler;
 
     public Server() {
         this(Constants.PORT);
     }
 
     public Server(int port) {
+        this(port, MailService.defaultSmtp());
+    }
+
+    public Server(int port, MailService mailService) {
+        this(port, new AuthController(
+                new AuthRepository(),
+                new OtpService(),
+                mailService != null ? mailService : MailService.defaultSmtp(),
+                new AuthRateLimiter()
+        ));
+    }
+
+    public Server(int port, AuthController authController) {
         this.port = port;
+        this.sessionHandler = new ClientSessionHandler(
+                clientController, messageController, postController, authController
+        );
     }
 
     public int getLocalPort() {
