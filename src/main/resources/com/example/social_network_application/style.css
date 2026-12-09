@@ -1,0 +1,126 @@
+/* Áp dụng cho tất cả các Pane (bao gồm BorderPane, StackPane, VBox, HBox, v.v.) */
+Pane {
+    -fx-background-color: #121212;  /* Nền đen sang trọng */
+}
+.pane_Friend{
+    -fx-border-radius: 5px;
+    -fx-border-color: #3C3C3C;
+}
+
+/* Áp dụng cho tất cả các Label (nhãn) */
+Label {
+    -fx-text-fill: #FFFFFF; /* Chữ màu trắng */
+}
+
+/* Áp dụng cho tất cả các Text (văn bản) */
+
+#btn-khac,#btn-hh {
+    -fx-background-color: #1F1F1F;
+    -fx-border-radius: 10px;
+    -fx-text-fill: #FFFFFF;
+    -fx-border-color: #3C3C3C;
+}
+
+.HBox{
+        -fx-background-color: #1F1F1F;
+        -fx-border-radius: 10px;
+        -fx-border-color: #3C3C3C;
+}
+/* Áp dụng cho tất cả các Button (nút bấm) */
+.bt {
+    -fx-background-color: #1F1F1F;  /* Nền nút đen sáng */
+    -fx-background-radius: 5px;
+    -fx-text-fill: #D5D5D5;          /* Chữ màu trắng */
+    -fx-border-radius: 5px;         /* Bo tròn các góc */
+    -fx-padding: 10px 20px;         /* Padding cho nút */
+    -fx-transition: all 3s ease;
+    -fx-cursor: hand;
+}
+.bt:hover {
+    -fx-background-color: #666666; /* Màu nền khi hover */
+    -fx-scale-x: 1.1; /* Phóng to khi hover */
+    -fx-scale-y: 1.1;
+    -fx-text-fill: white;
+}
+
+.bt:pressed {
+    -fx-background-color:  #B0E0E6; /* Màu nền khi bấm */
+}
+
+Button{
+        -fx-background-color: #1F1F1F;  /* Nền nút đen sáng */
+        -fx-background-radius: 5px;
+        -fx-text-fill: #D5D5D5;          /* Chữ màu trắng */
+        -fx-border-radius: 5px;         /* Bo tròn các góc */
+        -fx-padding: 10px 20px;         /* Padding cho nút */
+        -fx-border-color: #3C3C3C;
+}
+
+
+#add_Bv{
+    -fx-border-color: #3C3C3C;      /* Màu viền xám */
+        -fx-border-radius: 5px;
+}
+
+/* Áp dụng cho tất cả các TextField (trường văn bản) */
+TextField{
+    -fx-background-color: #1F1F1F;  /* Nền trường văn bản */
+    -fx-text-fill: #FFFFFF;          /* Màu chữ trắng */
+    -fx-border-color: #3C3C3C;      /* Màu viền xám */
+    -fx-border-radius: 5px;         /* Bo tròn viền */
+    -fx-padding: 10px;               /* Padding cho trường văn bản */
+}
+TextArea {
+    -fx-background-color: #1F1F1F;
+    -fx-text-fill: #FFFFFF;
+    -fx-border-color: #3C3C3C;
+    -fx-border-radius: 5px;
+    -fx-padding: 10px;
+}
+TextArea .content,TextField .content{
+    -fx-background-color: #1F1F1F;
+}
+
+/* Áp dụng cho tất cả các VBox (cột) */
+VBox {
+    -fx-spacing: 20px;               /* Khoảng cách giữa các phần tử */
+    -fx-padding: 20px;
+    -fx-background-color: #121212;/* Padding cho VBox */
+}
+/* Áp dụng cho tất cả các Menu (MenuBar, MenuItem) */
+Menu, MenuItem {
+    -fx-background-color: #1F1F1F;  /* Nền menu đen sáng */
+    -fx-text-fill: #FFFFFF;          /* Màu chữ trắng */
+}
+
+/* Áp dụng cho tất cả các ScrollPane (phần cuộn) */
+ScrollPane, .scroll-pane {
+    -fx-background: #121212;
+    -fx-background-color: #121212;  /* Nền đen */
+    -fx-hbar-policy: NEVER;  /* Ẩn thanh cuộn ngang */
+    -fx-vbar-policy: AS_NEEDED;  /* Hiện thanh cuộn dọc khi cần */
+}
+
+.scroll-pane > .viewport,
+.scroll-pane > .corner {
+    -fx-background-color: #121212;
+}
+
+.scroll-bar:vertical,
+.scroll-bar:vertical .track {
+    -fx-background-color: #121212;
+}
+
+.scroll-bar:vertical .thumb {
+    -fx-background-color: #3C3C3C;
+    -fx-background-radius: 5px;
+}
+.icon{
+    -fx-fill: #E0E0E0;
+}
+
+
+/* Áp dụng cho tất cả các ProgressBar (thanh tiến độ) */
+ProgressBar {
+    -fx-accent: #FFCC00;             /* Màu vàng ánh kim cho thanh tiến độ */
+}

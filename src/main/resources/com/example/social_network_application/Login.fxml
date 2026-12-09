@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.image.*?>
+<?import javafx.scene.text.*?>
+<?import javafx.scene.control.*?>
+<?import java.lang.*?>
+<?import javafx.scene.layout.*?>
+
+<Pane fx:id="chinh" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="900.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.social_network_application.Login.Controller.Controller">
+   <children>
+      <Pane fx:id="pane_Login" prefHeight="600.0" prefWidth="450.0">
+         <children>
+            <Label layoutX="193.0" layoutY="64.0" text="Login" textFill="#b252b2">
+               <font>
+                  <Font name="Bauhaus 93" size="28.0" />
+               </font>
+            </Label>
+            <TextField fx:id="text_Username_Login" layoutX="59.0" layoutY="197.0" prefHeight="49.0" prefWidth="333.0" promptText="Username or email" styleClass="a">
+               <font>
+                  <Font size="18.0" />
+               </font></TextField>
+            <Button fx:id="button_Login" layoutX="111.0" layoutY="411.0" mnemonicParsing="false" onAction="#button_Login" prefHeight="49.0" prefWidth="230.0" styleClass="d" text="Login">
+               <font>
+                  <Font name="Bell MT Bold" size="24.0" />
+               </font>
+            </Button>
+            <Button fx:id="register" layoutX="59.0" layoutY="555.0" mnemonicParsing="false" onAction="#register" prefHeight="31.0" prefWidth="333.0" styleClass="d" text="You do not have an account yet ?" />
+            <PasswordField fx:id="text_Password_Login" layoutX="59.0" layoutY="276.0" prefHeight="49.0" prefWidth="333.0" promptText="Password" styleClass="a">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </PasswordField>
+         </children>
+      </Pane>
+      <Pane fx:id="pane_Register" layoutX="450.0" prefHeight="600.0" prefWidth="450.0" visible="false">
+         <children>
+            <Label layoutX="175.0" layoutY="64.0" text="Register" textFill="#b252b2">
+               <font>
+                  <Font name="Bauhaus 93" size="28.0" />
+               </font>
+            </Label>
+            <TextField fx:id="text_Username_Register" layoutX="59.0" layoutY="150.0" prefHeight="49.0" prefWidth="333.0" promptText="Username" styleClass="a">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </TextField>
+            <TextField fx:id="text_Email_Register" layoutX="59.0" layoutY="217.0" prefHeight="49.0" prefWidth="333.0" promptText="Email" styleClass="a">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </TextField>
+            <Button fx:id="button_Register" layoutX="110.0" layoutY="450.0" mnemonicParsing="false" onAction="#button_Register" prefHeight="49.0" prefWidth="230.0" styleClass="d" text="Register">
+               <font>
+                  <Font name="Bell MT Bold" size="24.0" />
+               </font>
+            </Button>
+            <Button fx:id="login" layoutX="60.0" layoutY="555.0" mnemonicParsing="false" onAction="#login" prefHeight="31.0" prefWidth="333.0" styleClass="d" text="Login in to you acount ?" />
+            <PasswordField fx:id="text_Password_Register" layoutX="60.0" layoutY="300.0" prefHeight="49.0" prefWidth="333.0" promptText="Password" styleClass="a">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </PasswordField>
+            <PasswordField fx:id="text_Confirm_Password_Register" layoutX="59.0" layoutY="366.0" prefHeight="49.0" prefWidth="333.0" promptText="Password" styleClass="a">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </PasswordField>
+         </children>
+      </Pane>
+      <Pane fx:id="pane_Avatar" layoutX="450.0" prefHeight="600.0" prefWidth="450.0" visible="false">
+         <children>
+            <Label layoutX="27.0" layoutY="30.0" text="Thêm ảnh đại diện">
+               <font>
+                  <Font name="Book Antiqua Bold" size="18.0" />
+               </font>
+            </Label>
+            <Separator layoutX="14.0" layoutY="60.0" prefWidth="200.0" />
+            <ImageView fx:id="image" fitHeight="397.0" fitWidth="333.0" layoutX="59.0" layoutY="90.0" pickOnBounds="true" preserveRatio="true" />
+            <Button fx:id="button_Ok" layoutX="274.0" layoutY="531.0" mnemonicParsing="false" onAction="#button_Ok" prefHeight="31.0" prefWidth="86.0" styleClass="d" text="OK -&gt;" />
+            <Button fx:id="button_Add_Picture" layoutX="105.0" layoutY="531.0" mnemonicParsing="false" onAction="#button_Add_Picture" styleClass="d" text="Thêm ảnh" />
+            <Separator layoutX="60.0" layoutY="502.0" prefWidth="200.0" />
+         </children>
+      </Pane>
+      <Pane fx:id="pane_Otp" prefHeight="600.0" prefWidth="450.0" visible="false">
+         <children>
+            <Label layoutX="130.0" layoutY="75.0" text="Reset password" textFill="#b252b2">
+               <font>
+                  <Font name="Bauhaus 93" size="28.0" />
+               </font>
+            </Label>
+            <TextField fx:id="otp" layoutX="59.0" layoutY="197.0" prefHeight="49.0" prefWidth="333.0" promptText="OTP" styleClass="a">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </TextField>
+            <Button fx:id="login1" layoutX="59.0" layoutY="555.0" mnemonicParsing="false" onAction="#login" prefHeight="31.0" prefWidth="333.0" styleClass="d" text="Login in to you acount ?" />
+            <Button fx:id="register1" layoutX="58.0" layoutY="514.0" mnemonicParsing="false" onAction="#register" prefHeight="31.0" prefWidth="333.0" styleClass="d" text="You do not have an account yet ?" />
+            <TextField fx:id="pass" layoutX="59.0" layoutY="197.0" prefHeight="49.0" prefWidth="333.0" promptText="New password" styleClass="a" visible="false">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </TextField>
+            <Button fx:id="cf1" layoutX="110.0" layoutY="386.0" mnemonicParsing="false" onAction="#cf1" prefHeight="49.0" prefWidth="230.0" styleClass="d" text="Confirm">
+               <font>
+                  <Font name="Bell MT Bold" size="24.0" />
+               </font>
+            </Button>
+            <Button fx:id="cf2" layoutX="110.0" layoutY="386.0" mnemonicParsing="false" onAction="#cf2" prefHeight="49.0" prefWidth="230.0" styleClass="d" text="Confirm" visible="false">
+               <font>
+                  <Font name="Bell MT Bold" size="24.0" />
+               </font>
+            </Button>
+            <TextField fx:id="pass2" layoutX="59.0" layoutY="268.0" prefHeight="49.0" prefWidth="333.0" promptText="Confirm password" styleClass="a" visible="false">
+               <font>
+                  <Font size="18.0" />
+               </font>
+            </TextField>
+         </children>
+      </Pane>
+   </children>
+</Pane>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import de.jensd.fx.glyphs.fontawesome.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<Pane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="379.0" prefWidth="700.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.social_network_application.Client.Controller.ChatController">
+    <children>
+        <Pane prefHeight="379.0" prefWidth="270.0">
+            <children>
+                <ScrollPane layoutX="56.0" layoutY="122.0" prefHeight="255.0" prefWidth="211.0">
+                    <content>
+                        <VBox fx:id="vbox_list" prefHeight="308.0" prefWidth="189.0" />
+                    </content>
+                </ScrollPane>
+                <Pane fx:id="menu" prefHeight="379.0" prefWidth="56.0">
+                    <children>
+                        <ImageView fx:id="image" fitHeight="65.0" fitWidth="44.0" layoutX="6.0" layoutY="14.0" preserveRatio="true" />
+                        <FontAwesomeIcon glyphName="USER" layoutX="16.0" layoutY="136.0" size="2.3em" wrappingWidth="29.10714340209961" />
+                    </children>
+                </Pane>
+                <Pane fx:id="a" layoutX="56.0" prefHeight="77.0" prefWidth="211.0">
+                    <children>
+                        <Label fx:id="nameclient" layoutX="25.0" layoutY="21.0" text="Label">
+                            <font>
+                                <Font name="System Bold" size="24.0" />
+                            </font>
+                        </Label>
+                    </children>
+                </Pane>
+                <Button fx:id="ChatTong" layoutX="56.0" layoutY="77.0" mnemonicParsing="false" onAction="#OnClickTong" prefHeight="43.0" prefWidth="211.0" text="Chat Tổng" textFill="#9c1616">
+                    <font>
+                        <Font name="Bookman Old Style Bold" size="15.0" />
+                    </font>
+                </Button>
+            </children>
+        </Pane>
+        <Pane layoutX="268.0" prefHeight="379.0" prefWidth="433.0">
+            <children>
+                <ScrollPane fx:id="PanePrivate" layoutY="79.0" prefHeight="263.0" prefWidth="433.0">
+                    <content>
+                        <VBox fx:id="vbox_chat" prefHeight="268.0" prefWidth="411.0" />
+                    </content>
+                </ScrollPane>
+                <Pane fx:id="b" prefHeight="77.0" prefWidth="433.0">
+                    <children>
+                        <ImageView fx:id="image2" fitHeight="121.0" fitWidth="50.0" layoutX="9.0" layoutY="9.0" pickOnBounds="true" preserveRatio="true" />
+                        <Label fx:id="lb_name" layoutX="86.0" layoutY="22.0" prefHeight="31.0" prefWidth="270.0" text="Nơi không có tình người">
+                            <font>
+                                <Font name="System Bold" size="20.0" />
+                            </font>
+                        </Label>
+                    </children>
+                </Pane>
+                <Pane fx:id="c" layoutX="-3.0" layoutY="342.0" prefHeight="35.0" prefWidth="433.0">
+                    <children>
+                        <TextField fx:id="txtcontent" layoutX="70.0" layoutY="2.0" prefHeight="31.0" prefWidth="211.0" promptText="Nhập tin nhắn để chat với bạn bè nào " />
+                        <FontAwesomeIcon fx:id="picture" glyphName="IMAGE" layoutX="325.0" layoutY="23.0" onMouseClicked="#onPictureClick" size="1.5em" text="" />
+                        <FontAwesomeIcon glyphName="MICROPHONE" layoutX="358.0" layoutY="22.0" onMouseClicked="#onVoice" size="1.5em" wrappingWidth="16.10714340209961" />
+                        <FontAwesomeIcon glyphName="FILE" layoutX="381.0" layoutY="21.0" onMouseClicked="#onFileClick" size="1.3em" text="" wrappingWidth="29.10714340209961" />
+                        <Button fx:id="emojiIconn" layoutX="404.0" layoutY="1.0" mnemonicParsing="false" onAction="#onClickIcon" text="😊" />
+                        <FontAwesomeIcon glyphName="PAPER_PLANE" layoutX="286.0" layoutY="22.0" onMouseClicked="#onSendButton" size="1.3em" wrappingWidth="29.10714340209961" />
+                        <FontAwesomeIcon glyphName="LOCK" layoutX="6.0" layoutY="26.0" onMouseClicked="#onLock" size="1.7em" wrappingWidth="29.10714340209961" />
+                        <FontAwesomeIcon glyphName="UNLOCK" layoutX="37.0" layoutY="26.0" onMouseClicked="#unLock" size="1.7em" wrappingWidth="29.10714340209961" />
+                    </children>
+                </Pane>
+                <ScrollPane fx:id="PaneTong" layoutY="79.0" prefHeight="263.0" prefWidth="433.0" visible="false">
+                    <content>
+                        <VBox fx:id="chat_tong" prefHeight="268.0" prefWidth="411.0" />
+                    </content>
+                </ScrollPane>
+            </children>
+        </Pane>
+    </children>
+</Pane>
