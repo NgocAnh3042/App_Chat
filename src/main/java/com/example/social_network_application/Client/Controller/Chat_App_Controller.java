@@ -1,6 +1,7 @@
 package com.example.social_network_application.Client.Controller;
 
 import com.example.social_network_application.Client.Model.UserSession;
+import com.example.social_network_application.Client.Service.VoiceRecorderService;
 import com.example.social_network_application.Client.UI.AvatarFactory;
 import com.example.social_network_application.Client.UI.ScrollPaneHelper;
 import com.example.social_network_application.Client.Xu_Ly.Xu_Ly_SK;
@@ -27,7 +28,7 @@ import javafx.scene.text.TextFlow;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
-import javax.sound.sampled.*;
+import javax.sound.sampled.LineUnavailableException;
 import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -98,10 +99,7 @@ public class Chat_App_Controller {
     private Button btn_Tin_Nhan;
 
     private Boolean tongRiengTu = true;
-    private volatile boolean isRecording = false;
-    private TargetDataLine microphone;
-    private Thread recordingThread;
-    private AudioFormat activeRecordingFormat;
+    private final VoiceRecorderService voiceRecorderService = new VoiceRecorderService();
     private String SelectId;
 
     private String nameUser;
@@ -123,7 +121,6 @@ public class Chat_App_Controller {
 
     private final Map<String, Boolean> friendStatusMap = new HashMap<>();
     private final Map<String, Integer> unreadCounts = new HashMap<>();
-    private ByteArrayOutputStream audioOutputStream;
 
     public void initialize() {
         idUser = UserSession.getInstance().getUserId();
@@ -1181,29 +1178,6 @@ public class Chat_App_Controller {
         }
     }
 
-    private AudioFormat openSupportedMicrophone() throws LineUnavailableException {
-        AudioFormat[] candidates = {
-                new AudioFormat(Constants.DEFAULT_AUDIO_SAMPLE_RATE, Constants.DEFAULT_AUDIO_SAMPLE_BITS, Constants.DEFAULT_AUDIO_CHANNELS, true, false),
-                new AudioFormat(16000, Constants.DEFAULT_AUDIO_SAMPLE_BITS, Constants.DEFAULT_AUDIO_CHANNELS, true, false),
-                new AudioFormat(Constants.DEFAULT_AUDIO_SAMPLE_RATE, Constants.DEFAULT_AUDIO_SAMPLE_BITS, 2, true, false)
-        };
-        LineUnavailableException lastError = null;
-        for (AudioFormat fmt : candidates) {
-            DataLine.Info info = new DataLine.Info(TargetDataLine.class, fmt);
-            if (AudioSystem.isLineSupported(info)) {
-                try {
-                    microphone = (TargetDataLine) AudioSystem.getLine(info);
-                    microphone.open(fmt);
-                    return fmt;
-                } catch (LineUnavailableException e) {
-                    lastError = e;
-                }
-            }
-        }
-        if (lastError != null) throw lastError;
-        throw new LineUnavailableException("Không tìm thấy micro hỗ trợ ghi âm.");
-    }
-
     @FXML
     public void clickIconVoice() {
         boolean sendPublic = Boolean.TRUE.equals(tongRiengTu);
@@ -1216,58 +1190,19 @@ public class Chat_App_Controller {
             displayMessage_user_other("Mất kết nối với server!", false, sendPublic);
             return;
         }
-        if (!isRecording) {
+        if (!voiceRecorderService.isRecording()) {
             try {
-                activeRecordingFormat = openSupportedMicrophone();
-                microphone.start();
-                audioOutputStream = new ByteArrayOutputStream();
-                isRecording = true;
-                recordingThread = new Thread(() -> {
-                    byte[] buffer = new byte[4096];
-                    while (isRecording) {
-                        int bytesRead = microphone.read(buffer, 0, buffer.length);
-                        if (bytesRead > 0) {
-                            audioOutputStream.write(buffer, 0, bytesRead);
-                        }
-                    }
-                });
-                recordingThread.setDaemon(true);
-                recordingThread.start();
+                voiceRecorderService.startRecording();
                 Platform.runLater(() -> displayMessage_user_other("Đang ghi âm... (Nhấn micro lần nữa để gửi)", false, sendPublic));
             } catch (LineUnavailableException e) {
                 Platform.runLater(() -> displayMessage_user_other("Không thể truy cập microphone!", false, sendPublic));
                 e.printStackTrace();
             }
         } else {
-            isRecording = false;
-            if (microphone != null) {
-                microphone.stop();
-                microphone.close();
-            }
-            if (recordingThread != null) {
-                try {
-                    recordingThread.join(1000);
-                } catch (InterruptedException ignored) {
-                    Thread.currentThread().interrupt();
-                }
-            }
-            byte[] pcmData = audioOutputStream != null ? audioOutputStream.toByteArray() : new byte[0];
-            try {
-                if (audioOutputStream != null) audioOutputStream.close();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-            if (pcmData.length > 0) {
-                AudioFormat formatUsed = activeRecordingFormat != null
-                        ? activeRecordingFormat
-                        : new AudioFormat(Constants.DEFAULT_AUDIO_SAMPLE_RATE, Constants.DEFAULT_AUDIO_SAMPLE_BITS, Constants.DEFAULT_AUDIO_CHANNELS, true, false);
+            byte[] wavData = voiceRecorderService.stopRecordingToWavBytes();
+            if (wavData.length > 0) {
                 new Thread(() -> {
                     try {
-                        ByteArrayOutputStream wavOut = new ByteArrayOutputStream();
-                        writeWavHeader(wavOut, pcmData.length, formatUsed);
-                        wavOut.write(pcmData);
-                        byte[] wavData = wavOut.toByteArray();
-
                         if (wavData.length > Constants.MAX_FILE_SIZE) {
                             Platform.runLater(() -> displayMessage_user_other("Ghi âm quá lớn! Vui lòng ghi âm ngắn hơn.", false, sendPublic));
                             return;
@@ -1305,11 +1240,6 @@ public class Chat_App_Controller {
         }
     }
 
-    private boolean hasRiffHeader(byte[] data) {
-        return data != null && data.length >= 12
-                && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F';
-    }
-
     private void displayVoice(String voiceName, byte[] voiceData, boolean isSender, boolean isPublic) {
         try {
             Button playButton = new Button("Phát ghi âm");
@@ -1317,42 +1247,18 @@ public class Chat_App_Controller {
             playButton.setOnAction(event -> {
                 playButton.setDisable(true);
                 playButton.setText("Đang phát...");
-                new Thread(() -> {
-                    try {
-                        byte[] wavData;
-                        if (hasRiffHeader(voiceData)) {
-                            wavData = voiceData;
-                        } else {
-                            AudioFormat format = new AudioFormat(Constants.DEFAULT_AUDIO_SAMPLE_RATE, Constants.DEFAULT_AUDIO_SAMPLE_BITS, Constants.DEFAULT_AUDIO_CHANNELS, true, false);
-                            ByteArrayOutputStream wavOutput = new ByteArrayOutputStream();
-                            writeWavHeader(wavOutput, voiceData.length, format);
-                            wavOutput.write(voiceData);
-                            wavData = wavOutput.toByteArray();
-                        }
-                        AudioInputStream audioStream = AudioSystem.getAudioInputStream(new ByteArrayInputStream(wavData));
-                        DataLine.Info info = new DataLine.Info(Clip.class, audioStream.getFormat());
-                        Clip clip = (Clip) AudioSystem.getLine(info);
-                        clip.open(audioStream);
-                        clip.addLineListener(lineEvent -> {
-                            if (lineEvent.getType() == LineEvent.Type.STOP) {
-                                clip.close();
-                                Platform.runLater(() -> {
-                                    playButton.setDisable(false);
-                                    playButton.setText("Phát ghi âm");
-                                });
-                            }
-                        });
-                        clip.start();
-                        audioStream.close();
-                    } catch (Exception e) {
-                        Platform.runLater(() -> {
+                voiceRecorderService.playAudio(
+                        voiceData,
+                        () -> Platform.runLater(() -> {
+                            playButton.setDisable(false);
+                            playButton.setText("Phát ghi âm");
+                        }),
+                        e -> Platform.runLater(() -> {
                             playButton.setDisable(false);
                             playButton.setText("Phát ghi âm");
                             displayMessage_user_other("Lỗi phát ghi âm: " + e.getMessage(), false, isPublic);
-                        });
-                        e.printStackTrace();
-                    }
-                }).start();
+                        })
+                );
             });
             VBox voiceContainer = new VBox(playButton);
             voiceContainer.setPadding(new Insets(10));
@@ -1372,46 +1278,9 @@ public class Chat_App_Controller {
         }
     }
 
-    private void writeWavHeader(ByteArrayOutputStream out, int dataLength, AudioFormat format) throws IOException {
-        int sampleRate = (int) format.getSampleRate();
-        int channels = format.getChannels();
-        int bitsPerSample = format.getSampleSizeInBits();
-        int byteRate = sampleRate * channels * bitsPerSample / 8;
-        int blockAlign = channels * bitsPerSample / 8;
-        out.write(new byte[]{'R', 'I', 'F', 'F'});
-        out.write(intToByteArray(36 + dataLength), 0, 4);
-        out.write(new byte[]{'W', 'A', 'V', 'E'});
-        out.write(new byte[]{'f', 'm', 't', ' '});
-        out.write(intToByteArray(16), 0, 4);
-        out.write(shortToByteArray((short) 1), 0, 2);
-        out.write(shortToByteArray((short) channels), 0, 2);
-        out.write(intToByteArray(sampleRate), 0, 4);
-        out.write(intToByteArray(byteRate), 0, 4);
-        out.write(shortToByteArray((short) blockAlign), 0, 2);
-        out.write(shortToByteArray((short) bitsPerSample), 0, 2);
-        out.write(new byte[]{'d', 'a', 't', 'a'});
-        out.write(intToByteArray(dataLength), 0, 4);
-    }
-
-    private byte[] intToByteArray(int value) {
-        return new byte[]{
-                (byte) (value & 0xFF),
-                (byte) ((value >> 8) & 0xFF),
-                (byte) ((value >> 16) & 0xFF),
-                (byte) ((value >> 24) & 0xFF)
-        };
-    }
-
-    private byte[] shortToByteArray(short value) {
-        return new byte[]{
-                (byte) (value & 0xFF),
-                (byte) ((value >> 8) & 0xFF)
-        };
-    }
-
     public void stop() {
         running = false;
-        isRecording = false;
+        voiceRecorderService.cancelRecording();
         try {
             if (out != null && socket != null && !socket.isClosed()) {
                 synchronized (outLock) {
