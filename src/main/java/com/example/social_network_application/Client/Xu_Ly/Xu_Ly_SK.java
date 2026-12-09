@@ -2,6 +2,7 @@ package com.example.social_network_application.Client.Xu_Ly;
 
 import com.example.social_network_application.Client.Controller.Chat_App_Controller;
 import com.example.social_network_application.Client.Model.UserSession;
+import com.example.social_network_application.Client.UI.AvatarFactory;
 import com.example.social_network_application.Server.View.NetworkView;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -13,10 +14,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.Circle;
 import javafx.stage.FileChooser;
 
 import java.io.DataOutputStream;
@@ -193,36 +191,7 @@ public class Xu_Ly_SK {
     }
 
     private static Node createCircleAvatar(String username, String avatarUrl, double size) {
-        if (avatarUrl != null && !avatarUrl.trim().isEmpty()) {
-            File file = new File(avatarUrl);
-            if (file.exists() && file.isFile()) {
-                try {
-                    Image img = new Image(file.toURI().toString());
-                    if (!img.isError()) {
-                        ImageView iv = new ImageView(img);
-                        iv.setFitWidth(size);
-                        iv.setFitHeight(size);
-                        iv.setPreserveRatio(false);
-                        iv.setSmooth(true);
-                        iv.setClip(new Circle(size / 2.0, size / 2.0, size / 2.0));
-                        return iv;
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-        }
-        String initial = (username != null && !username.trim().isEmpty())
-                ? username.trim().substring(0, 1).toUpperCase()
-                : "?";
-        Circle bg = new Circle(size / 2.0, Color.web("#3A3B3C"));
-        Label letter = new Label(initial);
-        letter.setTextFill(Color.WHITE);
-        letter.setStyle("-fx-font-weight: bold; -fx-font-size: " + Math.max(10, Math.round(size * 0.42)) + "px;");
-        StackPane fallback = new StackPane(bg, letter);
-        fallback.setPrefSize(size, size);
-        fallback.setMinSize(size, size);
-        fallback.setMaxSize(size, size);
-        return fallback;
+        return AvatarFactory.createCircleAvatar(username, avatarUrl, size);
     }
 
     public static VBox createPostBox(String username, String avatarUrl, String contentText, String timeText, String postImageUrl) {

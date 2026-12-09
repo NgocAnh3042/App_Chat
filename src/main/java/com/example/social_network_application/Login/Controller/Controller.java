@@ -4,6 +4,7 @@ import com.example.social_network_application.Client.Controller.Chat_App_Control
 import com.example.social_network_application.Client.Model.UserSession;
 import com.example.social_network_application.Login.Ma_Hoa.SHA256Example;
 import com.example.social_network_application.Login.Mail.MailSender;
+import com.example.social_network_application.Login.Service.PasswordValidator;
 import com.example.social_network_application.Login.Sql.Database;
 import jakarta.mail.MessagingException;
 import javafx.fxml.FXML;
@@ -77,20 +78,9 @@ public class Controller {
     }
 
     private boolean isValidPassword(String password) {
-        if (password.length() < 6) {
-            showAlert(Alert.AlertType.WARNING, "Mật khẩu phải có ít nhất 6 ký tự.");
-            return false;
-        }
-        if (!password.matches(".*[A-Z].*")) {
-            showAlert(Alert.AlertType.WARNING, "Mật khẩu phải có ít nhất 1 ký tự hoa.");
-            return false;
-        }
-        if (!password.matches(".*[!@#$%^&*()].*")) {
-            showAlert(Alert.AlertType.WARNING, "Mật khẩu phải có ít nhất 1 ký tự đặc biệt.");
-            return false;
-        }
-        if (!password.matches(".*[0-9].*")) {
-            showAlert(Alert.AlertType.WARNING, "Mật khẩu phải có ít nhất 1 chữ số.");
+        String error = PasswordValidator.validate(password);
+        if (error != null) {
+            showAlert(Alert.AlertType.WARNING, error);
             return false;
         }
         return true;

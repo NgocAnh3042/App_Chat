@@ -1,6 +1,8 @@
 package com.example.social_network_application.Client.Controller;
 
 import com.example.social_network_application.Client.Model.UserSession;
+import com.example.social_network_application.Client.UI.AvatarFactory;
+import com.example.social_network_application.Client.UI.ScrollPaneHelper;
 import com.example.social_network_application.Client.Xu_Ly.Xu_Ly_SK;
 import com.example.social_network_application.Util.Constants;
 import com.example.social_network_application.Util.Protocol;
@@ -15,10 +17,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
-import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
@@ -136,15 +136,15 @@ public class Chat_App_Controller {
         scroll_All.setVisible(true);
         scroll_one.setVisible(false);
 
-        configureMouseWheelScroll(scroll_one);
-        configureMouseWheelScroll(scroll_All);
-        configureMouseWheelScroll(scroll_Clients);
-        configureMouseWheelScroll(scroll_Posts);
-        configureMouseWheelScroll(scroll_Profile);
-        configureMouseWheelScroll(Scr);
-        configureMouseWheelScroll(scroll_Suggest);
-        configureMouseWheelScroll(scroll_Accept);
-        configureMouseWheelScroll(scroll_Friends);
+        ScrollPaneHelper.configureMouseWheelScroll(scroll_one);
+        ScrollPaneHelper.configureMouseWheelScroll(scroll_All);
+        ScrollPaneHelper.configureMouseWheelScroll(scroll_Clients);
+        ScrollPaneHelper.configureMouseWheelScroll(scroll_Posts);
+        ScrollPaneHelper.configureMouseWheelScroll(scroll_Profile);
+        ScrollPaneHelper.configureMouseWheelScroll(Scr);
+        ScrollPaneHelper.configureMouseWheelScroll(scroll_Suggest);
+        ScrollPaneHelper.configureMouseWheelScroll(scroll_Accept);
+        ScrollPaneHelper.configureMouseWheelScroll(scroll_Friends);
 
         chat_List.heightProperty().addListener((obs, oldVal, newVal) -> {
             if (newVal.doubleValue() > oldVal.doubleValue()) {
@@ -187,25 +187,6 @@ public class Chat_App_Controller {
         receiverThread.start();
     }
 
-    private void configureMouseWheelScroll(ScrollPane sp) {
-        if (sp == null) return;
-        sp.setFitToWidth(true);
-        sp.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        sp.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        sp.addEventFilter(ScrollEvent.SCROLL, event -> {
-            if (sp.getContent() == null || event.getDeltaY() == 0) return;
-            double contentHeight = sp.getContent().getBoundsInLocal().getHeight();
-            double viewportHeight = sp.getViewportBounds().getHeight();
-            if (contentHeight > viewportHeight && viewportHeight > 0) {
-                double scrollable = contentHeight - viewportHeight;
-                double delta = -event.getDeltaY() * 2.5 / scrollable;
-                double next = Math.max(0.0, Math.min(1.0, sp.getVvalue() + delta));
-                sp.setVvalue(next);
-                event.consume();
-            }
-        });
-    }
-
     private void filterChatFriendList(String keyword) {
         String filter = keyword == null ? "" : keyword.trim().toLowerCase();
         for (Node node : client_List.getChildren()) {
@@ -227,36 +208,7 @@ public class Chat_App_Controller {
     }
 
     private Node createAvatarNode(String username, String avatarUrl, double size) {
-        if (avatarUrl != null && !avatarUrl.trim().isEmpty()) {
-            File file = new File(avatarUrl);
-            if (file.exists() && file.isFile()) {
-                try {
-                    Image img = new Image(file.toURI().toString());
-                    if (!img.isError()) {
-                        ImageView iv = new ImageView(img);
-                        iv.setFitWidth(size);
-                        iv.setFitHeight(size);
-                        iv.setPreserveRatio(false);
-                        iv.setSmooth(true);
-                        iv.setClip(new Circle(size / 2.0, size / 2.0, size / 2.0));
-                        return iv;
-                    }
-                } catch (Exception ignored) {
-                }
-            }
-        }
-        String initial = (username != null && !username.trim().isEmpty())
-                ? username.trim().substring(0, 1).toUpperCase()
-                : "?";
-        Circle bg = new Circle(size / 2.0, Color.web("#3A3B3C"));
-        Label letter = new Label(initial);
-        letter.setTextFill(Color.WHITE);
-        letter.setStyle("-fx-font-weight: bold; -fx-font-size: " + Math.max(11, Math.round(size * 0.42)) + "px;");
-        StackPane fallback = new StackPane(bg, letter);
-        fallback.setPrefSize(size, size);
-        fallback.setMinSize(size, size);
-        fallback.setMaxSize(size, size);
-        return fallback;
+        return AvatarFactory.createCircleAvatar(username, avatarUrl, size);
     }
 
     private void sendCommand(String... parts) throws IOException {
