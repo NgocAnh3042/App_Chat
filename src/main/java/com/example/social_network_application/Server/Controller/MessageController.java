@@ -5,6 +5,7 @@ import com.example.social_network_application.Server.Model.Comment;
 import com.example.social_network_application.Server.Model.Message;
 import com.example.social_network_application.Server.Model.MessageRepository;
 import com.example.social_network_application.Server.View.NetworkView;
+import com.example.social_network_application.Util.Protocol;
 
 import java.io.DataOutputStream;
 
@@ -33,7 +34,7 @@ public class MessageController {
         message.setSenderId(sender.getId());
         message.setReceiverId(receiverId);
         message.setContent(content.getBytes(StandardCharsets.UTF_8));
-        message.setType("MESSAGE");
+        message.setType(Protocol.MESSAGE);
         try {
             repository.saveMessage(message);
         } catch (SQLException e) {
@@ -59,7 +60,7 @@ public class MessageController {
         message.setSenderId(sender.getId());
         message.setReceiverId(receiverId);
         message.setContent(data);
-        message.setType("FILE");
+        message.setType(Protocol.FILE);
         message.setFileName(fileName);
         try {
             repository.saveMessage(message);
@@ -86,7 +87,7 @@ public class MessageController {
         message.setSenderId(sender.getId());
         message.setReceiverId(receiverId);
         message.setContent(data);
-        message.setType("IMAGE");
+        message.setType(Protocol.IMAGE);
         message.setFileName(imageName);
         try {
             repository.saveMessage(message);
@@ -113,7 +114,7 @@ public class MessageController {
         message.setSenderId(sender.getId());
         message.setReceiverId(receiverId);
         message.setContent(data);
-        message.setType("VOICE");
+        message.setType(Protocol.VOICE);
         message.setFileName(voiceName);
         try {
             repository.saveMessage(message);
@@ -229,7 +230,7 @@ public class MessageController {
             try {
                 synchronized (client.getSendLock()) {
                     DataOutputStream out = client.getOutputStream();
-                    out.writeUTF("NEW_COMMENT");
+                    out.writeUTF(Protocol.NEW_COMMENT);
                     out.writeUTF(comment.getPostId());
                     out.writeUTF(comment.getId());
                     out.writeUTF(comment.getUserId());
@@ -250,7 +251,7 @@ public class MessageController {
             try {
                 synchronized (client.getSendLock()) {
                     DataOutputStream out = client.getOutputStream();
-                    out.writeUTF("POST_EDITED");
+                    out.writeUTF(Protocol.POST_EDITED);
                     out.writeUTF(postId != null ? postId : "");
                     out.writeUTF(newContent != null ? newContent : "");
                     out.writeUTF(newImageUrl != null ? newImageUrl : "");
@@ -267,7 +268,7 @@ public class MessageController {
             try {
                 synchronized (client.getSendLock()) {
                     DataOutputStream out = client.getOutputStream();
-                    out.writeUTF("POST_DELETED");
+                    out.writeUTF(Protocol.POST_DELETED);
                     out.writeUTF(postId != null ? postId : "");
                     out.flush();
                 }

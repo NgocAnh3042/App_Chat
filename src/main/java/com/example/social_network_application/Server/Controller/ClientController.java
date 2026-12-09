@@ -2,6 +2,7 @@ package com.example.social_network_application.Server.Controller;
 
 import com.example.social_network_application.Server.Model.Client;
 import com.example.social_network_application.Server.Model.MessageRepository;
+import com.example.social_network_application.Util.Protocol;
 
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -42,7 +43,7 @@ public class ClientController {
                     try {
                         synchronized (friendClient.getSendLock()) {
                             DataOutputStream out = friendClient.getOutputStream();
-                            out.writeUTF("FRIEND_STATUS");
+                            out.writeUTF(Protocol.FRIEND_STATUS);
                             out.writeUTF(client.getId());
                             out.writeBoolean(isOnline);
                             out.flush();
@@ -61,7 +62,7 @@ public class ClientController {
         try {
             synchronized (client.getSendLock()) {
                 DataOutputStream output = client.getOutputStream();
-                output.writeUTF("CLIENT_LIST");
+                output.writeUTF(Protocol.CLIENT_LIST);
                 output.writeUTF(getClientListString(requesterId));
                 output.flush();
             }
@@ -101,7 +102,7 @@ public class ClientController {
             if (targetClient != null) {
                 synchronized (targetClient.getSendLock()) {
                     DataOutputStream targetOut = targetClient.getOutputStream();
-                    targetOut.writeUTF("NEW_FRIEND_REQUEST");
+                    targetOut.writeUTF(Protocol.NEW_FRIEND_REQUEST);
                     targetOut.writeUTF(userId);
                     targetOut.writeUTF(senderName);
                     targetOut.writeUTF(senderAvatar);
@@ -121,7 +122,7 @@ public class ClientController {
     public void acceptFriendRequest(String userId, String requesterId) {
         try {
             MessageRepository.acceptFriendRequest(userId, requesterId);
-            notifyFriendStatusChange(userId, requesterId, "FRIEND_ACCEPTED");
+            notifyFriendStatusChange(userId, requesterId, Protocol.FRIEND_ACCEPTED);
             Client user = findClientById(userId);
             Client requester = findClientById(requesterId);
             if (user != null) {
@@ -154,7 +155,7 @@ public class ClientController {
             List<Client> requests = MessageRepository.getFriendRequests(client.getId());
             synchronized (client.getSendLock()) {
                 DataOutputStream out = client.getOutputStream();
-                out.writeUTF("FRIEND_REQUESTS");
+                out.writeUTF(Protocol.FRIEND_REQUESTS);
                 out.writeInt(requests.size());
                 for (Client req : requests) {
                     out.writeUTF(req.getId());
@@ -173,7 +174,7 @@ public class ClientController {
             List<Client> friends = MessageRepository.getFriends(client.getId());
             synchronized (client.getSendLock()) {
                 DataOutputStream out = client.getOutputStream();
-                out.writeUTF("FRIEND_LIST");
+                out.writeUTF(Protocol.FRIEND_LIST);
                 out.writeInt(friends.size());
                 for (Client friend : friends) {
                     out.writeUTF(friend.getId());
@@ -194,7 +195,7 @@ public class ClientController {
             List<Client> results = MessageRepository.searchUsers(query, client.getId());
             synchronized (client.getSendLock()) {
                 DataOutputStream out = client.getOutputStream();
-                out.writeUTF("SEARCH_RESULTS");
+                out.writeUTF(Protocol.SEARCH_RESULTS);
                 out.writeInt(results.size());
                 for (Client user : results) {
                     out.writeUTF(user.getId());
@@ -213,7 +214,7 @@ public class ClientController {
             List<Client> suggestions = MessageRepository.getSuggestedFriends(client.getId());
             synchronized (client.getSendLock()) {
                 DataOutputStream out = client.getOutputStream();
-                out.writeUTF("SUGGESTED_FRIENDS");
+                out.writeUTF(Protocol.SUGGESTED_FRIENDS);
                 out.writeInt(suggestions.size());
                 for (Client user : suggestions) {
                     out.writeUTF(user.getId());
@@ -294,7 +295,7 @@ public class ClientController {
     public void removeFriend(String userId, String friendId) {
         try {
             MessageRepository.removeFriend(userId, friendId);
-            notifyFriendStatusChange(userId, friendId, "FRIEND_REMOVED");
+            notifyFriendStatusChange(userId, friendId, Protocol.FRIEND_REMOVED);
             Client user = findClientById(userId);
             Client friend = findClientById(friendId);
             if (user != null) {

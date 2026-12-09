@@ -2,6 +2,8 @@ package com.example.social_network_application.Client.Controller;
 
 import com.example.social_network_application.Client.Model.UserSession;
 import com.example.social_network_application.Client.Xu_Ly.Xu_Ly_SK;
+import com.example.social_network_application.Util.Constants;
+import com.example.social_network_application.Util.Protocol;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -160,7 +162,7 @@ public class Chat_App_Controller {
         }
 
         try {
-            socket = new Socket("localhost", 1234);
+            socket = new Socket(Constants.DEFAULT_HOST, Constants.PORT);
             input = new DataInputStream(socket.getInputStream());
             out = new DataOutputStream(socket.getOutputStream());
         } catch (Exception e) {
@@ -172,8 +174,8 @@ public class Chat_App_Controller {
             synchronized (outLock) {
                 out.writeUTF(idUser != null ? idUser : "");
                 out.writeUTF(nameUser != null ? nameUser : "");
-                out.writeUTF("GET_FRIENDS");
-                out.writeUTF("GET_SUGGESTED_FRIENDS");
+                out.writeUTF(Protocol.GET_FRIENDS);
+                out.writeUTF(Protocol.GET_SUGGESTED_FRIENDS);
                 out.flush();
             }
         } catch (IOException e) {
@@ -271,7 +273,7 @@ public class Chat_App_Controller {
             while (running && socket != null && !socket.isClosed() && socket.isConnected()) {
                 String type = input.readUTF();
                 switch (type) {
-                    case "POST": {
+                    case Protocol.POST: {
                         int count = input.readInt();
                         List<VBox> newPosts = new ArrayList<>();
                         Map<String, Xu_Ly_SK.PostViewHandle> newHandles = new HashMap<>();
@@ -296,7 +298,8 @@ public class Chat_App_Controller {
                                 comments.add(new Xu_Ly_SK.CommentItem(cId, "", cName, cAvatar, cContent, cTime));
                             }
                             Xu_Ly_SK.PostViewHandle handle = Xu_Ly_SK.createPostView(
-                                    postId, postAuthorId, idUser, name, avatar, content, thoiGian, picture, 640.0, comments, actions
+                                    postId, postAuthorId, idUser, name, avatar, content, thoiGian, picture,
+                                    Constants.HOME_POST_IMAGE_WIDTH, comments, actions
                             );
                             newHandles.put(postId, handle);
                             newPosts.add(handle.getPostBox());
@@ -313,7 +316,7 @@ public class Chat_App_Controller {
                         });
                         break;
                     }
-                    case "POST_TCN": {
+                    case Protocol.POST_TCN: {
                         int count = input.readInt();
                         List<VBox> newPosts = new ArrayList<>();
                         Map<String, Xu_Ly_SK.PostViewHandle> newHandles = new HashMap<>();
@@ -338,7 +341,8 @@ public class Chat_App_Controller {
                                 comments.add(new Xu_Ly_SK.CommentItem(cId, "", cName, cAvatar, cContent, cTime));
                             }
                             Xu_Ly_SK.PostViewHandle handle = Xu_Ly_SK.createPostView(
-                                    postId, postAuthorId, idUser, name, avatar, content, thoiGian, picture, 320.0, comments, actions
+                                    postId, postAuthorId, idUser, name, avatar, content, thoiGian, picture,
+                                    Constants.PROFILE_POST_IMAGE_WIDTH, comments, actions
                             );
                             newHandles.put(postId, handle);
                             newPosts.add(handle.getPostBox());
@@ -352,7 +356,7 @@ public class Chat_App_Controller {
                         });
                         break;
                     }
-                    case "POST_EDITED": {
+                    case Protocol.POST_EDITED: {
                         String postId = input.readUTF();
                         String newContent = input.readUTF();
                         String newImageUrl = input.readUTF();
@@ -368,7 +372,7 @@ public class Chat_App_Controller {
                         });
                         break;
                     }
-                    case "POST_DELETED": {
+                    case Protocol.POST_DELETED: {
                         String postId = input.readUTF();
                         Platform.runLater(() -> {
                             Xu_Ly_SK.PostViewHandle feedHandle = feedPostHandles.remove(postId);
@@ -387,7 +391,7 @@ public class Chat_App_Controller {
                         });
                         break;
                     }
-                    case "NEW_COMMENT": {
+                    case Protocol.NEW_COMMENT: {
                         String postId = input.readUTF();
                         String commentId = input.readUTF();
                         String commentUserId = input.readUTF();
@@ -411,7 +415,7 @@ public class Chat_App_Controller {
                         });
                         break;
                     }
-                    case "FRIEND_LIST": {
+                    case Protocol.FRIEND_LIST: {
                         int count = input.readInt();
                         System.out.println("[CLIENT] Nhận FRIEND_LIST, count: " + count);
                         Map<String, String> newClientMap = new HashMap<>();
@@ -481,7 +485,7 @@ public class Chat_App_Controller {
                                 });
                                 removeFriendBtn.setOnAction(e -> {
                                     try {
-                                        sendCommand("REMOVE_FRIEND", friendId);
+                                        sendCommand(Protocol.REMOVE_FRIEND, friendId);
                                     } catch (IOException ex) {
                                         displayMessage_user_other("Lỗi hủy kết bạn!", false, false);
                                     }
@@ -498,7 +502,7 @@ public class Chat_App_Controller {
                         });
                         break;
                     }
-                    case "FRIEND_STATUS": {
+                    case Protocol.FRIEND_STATUS: {
                         String friendId = input.readUTF();
                         boolean isOnline = input.readBoolean();
                         Platform.runLater(() -> {
@@ -524,18 +528,18 @@ public class Chat_App_Controller {
                         });
                         break;
                     }
-                    case "FRIEND_ACCEPTED": {
+                    case Protocol.FRIEND_ACCEPTED: {
                         input.readUTF(); // friendId
                         input.readUTF(); // friendName
                         try {
-                            sendCommand("GET_FRIENDS");
-                            sendCommand("GET_SUGGESTED_FRIENDS");
+                            sendCommand(Protocol.GET_FRIENDS);
+                            sendCommand(Protocol.GET_SUGGESTED_FRIENDS);
                         } catch (IOException ex) {
                             System.err.println("[CLIENT] Lỗi tải lại bạn bè sau khi chấp nhận: " + ex.getMessage());
                         }
                         break;
                     }
-                    case "FRIEND_REMOVED": {
+                    case Protocol.FRIEND_REMOVED: {
                         String friendId = input.readUTF();
                         input.readUTF(); // friendName
                         Platform.runLater(() -> {
@@ -552,7 +556,7 @@ public class Chat_App_Controller {
                         });
                         break;
                     }
-                    case "SEARCH_RESULTS": {
+                    case Protocol.SEARCH_RESULTS: {
                         int count = input.readInt();
                         System.out.println("[CLIENT] Nhận SEARCH_RESULTS, count: " + count);
                         List<String> ids = new ArrayList<>();
@@ -575,7 +579,7 @@ public class Chat_App_Controller {
                         });
                         break;
                     }
-                    case "SUGGESTED_FRIENDS": {
+                    case Protocol.SUGGESTED_FRIENDS: {
                         int count = input.readInt();
                         System.out.println("[CLIENT] Nhận SUGGESTED_FRIENDS, count: " + count);
                         List<String> ids = new ArrayList<>();
@@ -599,14 +603,14 @@ public class Chat_App_Controller {
                         });
                         break;
                     }
-                    case "NEW_FRIEND_REQUEST": {
+                    case Protocol.NEW_FRIEND_REQUEST: {
                         String requesterId = input.readUTF();
                         String requesterName = input.readUTF();
                         String requesterAvatar = input.readUTF();
                         Platform.runLater(() -> vBox_Accept_Friend.getChildren().add(createFriendRequestRow(requesterId, requesterName, requesterAvatar)));
                         break;
                     }
-                    case "FRIEND_REQUESTS": {
+                    case Protocol.FRIEND_REQUESTS: {
                         int count = input.readInt();
                         System.out.println("[CLIENT] Nhận FRIEND_REQUESTS, count: " + count);
                         List<String> ids = new ArrayList<>();
@@ -625,7 +629,7 @@ public class Chat_App_Controller {
                         });
                         break;
                     }
-                    case "TEXT": {
+                    case Protocol.TEXT: {
                         String senderId = input.readUTF();
                         String senderName = input.readUTF();
                         String msg = input.readUTF();
@@ -637,7 +641,7 @@ public class Chat_App_Controller {
                         ));
                         break;
                     }
-                    case "MESSAGES": {
+                    case Protocol.MESSAGES: {
                         String partnerId = input.readUTF();
                         int count = input.readInt();
                         System.out.println("[CLIENT] Nhận MESSAGES cho partner=" + partnerId + ", count: " + count);
@@ -651,7 +655,7 @@ public class Chat_App_Controller {
                                 String senderId = input.readUTF();
                                 String msgType = input.readUTF();
                                 byte[] content;
-                                if (msgType.equals("MESSAGE")) {
+                                if (msgType.equals(Protocol.MESSAGE)) {
                                     content = input.readUTF().getBytes(StandardCharsets.UTF_8);
                                 } else {
                                     long size = input.readLong();
@@ -681,10 +685,10 @@ public class Chat_App_Controller {
                                     byte[] content = contents.get(i);
                                     String fileName = fileNames.get(i);
                                     switch (msgType) {
-                                        case "MESSAGE" -> displayMessage_user_other(new String(content, StandardCharsets.UTF_8), isSender, false);
-                                        case "IMAGE" -> displayImage(fileName, content, isSender, false);
-                                        case "FILE" -> displayFileMessage(fileName, content, isSender, false);
-                                        case "VOICE" -> displayVoice(fileName, content, isSender, false);
+                                        case Protocol.MESSAGE -> displayMessage_user_other(new String(content, StandardCharsets.UTF_8), isSender, false);
+                                        case Protocol.IMAGE -> displayImage(fileName, content, isSender, false);
+                                        case Protocol.FILE -> displayFileMessage(fileName, content, isSender, false);
+                                        case Protocol.VOICE -> displayVoice(fileName, content, isSender, false);
                                     }
                                 }
                                 if (senderIds.isEmpty()) {
@@ -696,7 +700,7 @@ public class Chat_App_Controller {
                         }
                         break;
                     }
-                    case "IMAGE": {
+                    case Protocol.IMAGE: {
                         String senderId = input.readUTF();
                         String senderName = input.readUTF();
                         String imageName = input.readUTF();
@@ -710,7 +714,7 @@ public class Chat_App_Controller {
                         ));
                         break;
                     }
-                    case "TONG_IMAGE": {
+                    case Protocol.TONG_IMAGE: {
                         String senderName = input.readUTF();
                         String imageName = input.readUTF();
                         long size = input.readLong();
@@ -719,7 +723,7 @@ public class Chat_App_Controller {
                         Platform.runLater(() -> displayImage(imageName, imageData, senderName.equals(nameUser), true));
                         break;
                     }
-                    case "FILE": {
+                    case Protocol.FILE: {
                         String senderId = input.readUTF();
                         String senderName = input.readUTF();
                         String fileName = input.readUTF();
@@ -733,7 +737,7 @@ public class Chat_App_Controller {
                         ));
                         break;
                     }
-                    case "TONG_FILE": {
+                    case Protocol.TONG_FILE: {
                         String senderName = input.readUTF();
                         String fileName = input.readUTF();
                         long size = input.readLong();
@@ -742,7 +746,7 @@ public class Chat_App_Controller {
                         Platform.runLater(() -> displayFileMessage(fileName, fileData, senderName.equals(nameUser), true));
                         break;
                     }
-                    case "VOICE": {
+                    case Protocol.VOICE: {
                         String senderId = input.readUTF();
                         String senderName = input.readUTF();
                         String voiceName = input.readUTF();
@@ -756,7 +760,7 @@ public class Chat_App_Controller {
                         ));
                         break;
                     }
-                    case "TONG_VOICE": {
+                    case Protocol.TONG_VOICE: {
                         String senderName = input.readUTF();
                         String voiceName = input.readUTF();
                         long size = input.readLong();
@@ -765,25 +769,25 @@ public class Chat_App_Controller {
                         Platform.runLater(() -> displayVoice(voiceName, voiceData, senderName.equals(nameUser), true));
                         break;
                     }
-                    case "TONG": {
+                    case Protocol.TONG: {
                         String senderId = input.readUTF();
                         String content = input.readUTF();
                         Platform.runLater(() -> displayMessage_user_other(content, senderId.equals(idUser), true));
                         break;
                     }
-                    case "TONG_EMOJI": {
+                    case Protocol.TONG_EMOJI: {
                         String senderName = input.readUTF();
                         String emoji = input.readUTF();
                         Platform.runLater(() -> displayMessage_user_other(senderName + ": " + emoji, senderName.equals(nameUser), true));
                         break;
                     }
-                    case "ERROR": {
+                    case Protocol.ERROR: {
                         String errMsg = input.readUTF();
                         System.err.println("[SERVER ERROR] " + errMsg);
                         Platform.runLater(() -> displayMessage_user_other("Lỗi server: " + errMsg, false, tongRiengTu));
                         break;
                     }
-                    case "CLIENT_LIST": {
+                    case Protocol.CLIENT_LIST: {
                         // Đọc xả khỏi stream để giữ đồng bộ gói tin, không ghi đè FRIEND_LIST trên client_List
                         input.readUTF();
                         break;
@@ -810,7 +814,7 @@ public class Chat_App_Controller {
         Button addFriendBtn = new Button("Kết bạn");
         addFriendBtn.setOnAction(e -> {
             try {
-                sendCommand("ADD_FRIEND", targetId);
+                sendCommand(Protocol.ADD_FRIEND, targetId);
                 addFriendBtn.setDisable(true);
                 addFriendBtn.setText("Đã gửi");
             } catch (IOException ex) {
@@ -831,7 +835,7 @@ public class Chat_App_Controller {
         Button rejectBtn = new Button("Từ chối");
         acceptBtn.setOnAction(e -> {
             try {
-                sendCommand("ACCEPT_FRIEND", requesterId);
+                sendCommand(Protocol.ACCEPT_FRIEND, requesterId);
                 vBox_Accept_Friend.getChildren().remove(requestBox);
             } catch (IOException ex) {
                 displayMessage_user_other("Lỗi chấp nhận lời mời!", false, false);
@@ -839,7 +843,7 @@ public class Chat_App_Controller {
         });
         rejectBtn.setOnAction(e -> {
             try {
-                sendCommand("REJECT_FRIEND", requesterId);
+                sendCommand(Protocol.REJECT_FRIEND, requesterId);
                 vBox_Accept_Friend.getChildren().remove(requestBox);
             } catch (IOException ex) {
                 displayMessage_user_other("Lỗi từ chối lời mời!", false, false);
@@ -949,7 +953,7 @@ public class Chat_App_Controller {
         }
 
         try {
-            sendCommand("GET_MESSAGES", SelectId);
+            sendCommand(Protocol.GET_MESSAGES, SelectId);
             System.out.println("[CLIENT] Gửi GET_MESSAGES cho " + SelectId);
         } catch (IOException e) {
             displayMessage_user_other("Lỗi gửi yêu cầu tin nhắn!", false, false);
@@ -972,11 +976,11 @@ public class Chat_App_Controller {
         }
         try {
             if (!tongRiengTu) {
-                sendCommand("MESSAGE", SelectId, content);
+                sendCommand(Protocol.MESSAGE, SelectId, content);
                 clearEmptyChatPlaceholder();
                 displayMessage_user_other(content, true, false);
             } else {
-                sendCommand("TONG", content);
+                sendCommand(Protocol.TONG, content);
                 displayMessage_user_other(content, true, true);
             }
             txt_Content.clear();
@@ -1032,7 +1036,7 @@ public class Chat_App_Controller {
         );
         File file = fileChooser.showOpenDialog(null);
         if (file != null) {
-            if (file.length() > 10 * 1024 * 1024) {
+            if (file.length() > Constants.MAX_FILE_SIZE) {
                 displayMessage_user_other("Ảnh quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.", false, sendPublic);
                 return;
             }
@@ -1044,10 +1048,10 @@ public class Chat_App_Controller {
                     }
                     synchronized (outLock) {
                         if (sendPublic) {
-                            out.writeUTF("TONG_IMAGE");
+                            out.writeUTF(Protocol.TONG_IMAGE);
                             out.writeUTF(file.getName());
                         } else {
-                            out.writeUTF("IMAGE");
+                            out.writeUTF(Protocol.IMAGE);
                             out.writeUTF(targetId);
                             out.writeUTF(file.getName());
                         }
@@ -1143,7 +1147,7 @@ public class Chat_App_Controller {
         fileChooser.setTitle("Chọn file để gửi");
         File file = fileChooser.showOpenDialog(null);
         if (file != null) {
-            if (file.length() > 10 * 1024 * 1024) {
+            if (file.length() > Constants.MAX_FILE_SIZE) {
                 displayMessage_user_other("File quá lớn! Vui lòng chọn file nhỏ hơn 10MB.", false, sendPublic);
                 return;
             }
@@ -1155,10 +1159,10 @@ public class Chat_App_Controller {
                     }
                     synchronized (outLock) {
                         if (sendPublic) {
-                            out.writeUTF("TONG_FILE");
+                            out.writeUTF(Protocol.TONG_FILE);
                             out.writeUTF(file.getName());
                         } else {
-                            out.writeUTF("FILE");
+                            out.writeUTF(Protocol.FILE);
                             out.writeUTF(targetId);
                             out.writeUTF(file.getName());
                         }
@@ -1227,9 +1231,9 @@ public class Chat_App_Controller {
 
     private AudioFormat openSupportedMicrophone() throws LineUnavailableException {
         AudioFormat[] candidates = {
-                new AudioFormat(44100, 16, 1, true, false),
-                new AudioFormat(16000, 16, 1, true, false),
-                new AudioFormat(44100, 16, 2, true, false)
+                new AudioFormat(Constants.DEFAULT_AUDIO_SAMPLE_RATE, Constants.DEFAULT_AUDIO_SAMPLE_BITS, Constants.DEFAULT_AUDIO_CHANNELS, true, false),
+                new AudioFormat(16000, Constants.DEFAULT_AUDIO_SAMPLE_BITS, Constants.DEFAULT_AUDIO_CHANNELS, true, false),
+                new AudioFormat(Constants.DEFAULT_AUDIO_SAMPLE_RATE, Constants.DEFAULT_AUDIO_SAMPLE_BITS, 2, true, false)
         };
         LineUnavailableException lastError = null;
         for (AudioFormat fmt : candidates) {
@@ -1304,7 +1308,7 @@ public class Chat_App_Controller {
             if (pcmData.length > 0) {
                 AudioFormat formatUsed = activeRecordingFormat != null
                         ? activeRecordingFormat
-                        : new AudioFormat(44100, 16, 1, true, false);
+                        : new AudioFormat(Constants.DEFAULT_AUDIO_SAMPLE_RATE, Constants.DEFAULT_AUDIO_SAMPLE_BITS, Constants.DEFAULT_AUDIO_CHANNELS, true, false);
                 new Thread(() -> {
                     try {
                         ByteArrayOutputStream wavOut = new ByteArrayOutputStream();
@@ -1312,17 +1316,17 @@ public class Chat_App_Controller {
                         wavOut.write(pcmData);
                         byte[] wavData = wavOut.toByteArray();
 
-                        if (wavData.length > 10 * 1024 * 1024) {
+                        if (wavData.length > Constants.MAX_FILE_SIZE) {
                             Platform.runLater(() -> displayMessage_user_other("Ghi âm quá lớn! Vui lòng ghi âm ngắn hơn.", false, sendPublic));
                             return;
                         }
                         String fileName = "voice_" + LocalDateTime.now().toString().replace(":", "-") + ".wav";
                         synchronized (outLock) {
                             if (sendPublic) {
-                                out.writeUTF("TONG_VOICE");
+                                out.writeUTF(Protocol.TONG_VOICE);
                                 out.writeUTF(fileName);
                             } else {
-                                out.writeUTF("VOICE");
+                                out.writeUTF(Protocol.VOICE);
                                 out.writeUTF(targetId);
                                 out.writeUTF(fileName);
                             }
@@ -1367,7 +1371,7 @@ public class Chat_App_Controller {
                         if (hasRiffHeader(voiceData)) {
                             wavData = voiceData;
                         } else {
-                            AudioFormat format = new AudioFormat(44100, 16, 1, true, false);
+                            AudioFormat format = new AudioFormat(Constants.DEFAULT_AUDIO_SAMPLE_RATE, Constants.DEFAULT_AUDIO_SAMPLE_BITS, Constants.DEFAULT_AUDIO_CHANNELS, true, false);
                             ByteArrayOutputStream wavOutput = new ByteArrayOutputStream();
                             writeWavHeader(wavOutput, voiceData.length, format);
                             wavOutput.write(voiceData);
@@ -1459,7 +1463,7 @@ public class Chat_App_Controller {
         try {
             if (out != null && socket != null && !socket.isClosed()) {
                 synchronized (outLock) {
-                    out.writeUTF("DISCONNECT");
+                    out.writeUTF(Protocol.DISCONNECT);
                     out.flush();
                 }
             }
@@ -1499,7 +1503,7 @@ public class Chat_App_Controller {
         pane_Tin_Nhan.setVisible(false);
         pane_Friend.setVisible(true);
         try {
-            sendCommand("GET_FRIENDS");
+            sendCommand(Protocol.GET_FRIENDS);
             loadFriendRequests();
             loadSuggestedFriends();
         } catch (IOException e) {
@@ -1511,7 +1515,7 @@ public class Chat_App_Controller {
     private void loadSuggestedFriends() {
         if (!isSocketValid()) return;
         try {
-            sendCommand("GET_SUGGESTED_FRIENDS");
+            sendCommand(Protocol.GET_SUGGESTED_FRIENDS);
         } catch (IOException e) {
             displayMessage_user_other("Lỗi lấy danh sách đề xuất bạn bè!", false, false);
         }
@@ -1537,7 +1541,7 @@ public class Chat_App_Controller {
         }
         new Thread(() -> {
             try {
-                sendCommand("GET_POST");
+                sendCommand(Protocol.GET_POST);
             } catch (IOException e) {
                 Platform.runLater(() -> displayMessage_user_other("Lỗi gửi yêu cầu bài viết: " + e.getMessage(), false, false));
                 e.printStackTrace();
@@ -1559,7 +1563,7 @@ public class Chat_App_Controller {
         }
         new Thread(() -> {
             try {
-                sendCommand("POST_TCN");
+                sendCommand(Protocol.POST_TCN);
             } catch (IOException e) {
                 Platform.runLater(() -> displayMessage_user_other("Lỗi gửi yêu cầu bài viết: " + e.getMessage(), false, false));
                 e.printStackTrace();
@@ -1631,7 +1635,7 @@ public class Chat_App_Controller {
         }
         new Thread(() -> {
             try {
-                sendCommand("ADD_COMMENT", postId, content.trim());
+                sendCommand(Protocol.ADD_COMMENT, postId, content.trim());
             } catch (IOException e) {
                 Platform.runLater(() -> showFxAlert(Alert.AlertType.ERROR, "Không thể gửi bình luận: " + e.getMessage()));
                 e.printStackTrace();
@@ -1645,7 +1649,7 @@ public class Chat_App_Controller {
         }
         new Thread(() -> {
             try {
-                sendCommand("EDIT_POST", postId, newContent.trim(), newImageUrl != null ? newImageUrl : "");
+                sendCommand(Protocol.EDIT_POST, postId, newContent.trim(), newImageUrl != null ? newImageUrl : "");
             } catch (IOException e) {
                 Platform.runLater(() -> showFxAlert(Alert.AlertType.ERROR, "Không thể cập nhật bài viết: " + e.getMessage()));
                 e.printStackTrace();
@@ -1659,7 +1663,7 @@ public class Chat_App_Controller {
         }
         new Thread(() -> {
             try {
-                sendCommand("DELETE_POST", postId);
+                sendCommand(Protocol.DELETE_POST, postId);
             } catch (IOException e) {
                 Platform.runLater(() -> showFxAlert(Alert.AlertType.ERROR, "Không thể xóa bài viết: " + e.getMessage()));
                 e.printStackTrace();
@@ -1669,14 +1673,14 @@ public class Chat_App_Controller {
 
     public void sendPost(String content, String picture, String time) throws IOException {
         synchronized (outLock) {
-            out.writeUTF("PHAT_POST");
+            out.writeUTF(Protocol.PHAT_POST);
             out.writeUTF(idUser);
             out.writeUTF(nameUser);
             out.writeUTF(urlAvatar != null ? urlAvatar : "");
             out.writeUTF(content);
             out.writeUTF(picture != null ? picture : "");
             out.writeUTF(time);
-            out.writeUTF("POST_TCN");
+            out.writeUTF(Protocol.POST_TCN);
             out.flush();
         }
     }
@@ -1686,7 +1690,7 @@ public class Chat_App_Controller {
         String query = searchFriendField.getText().trim();
         if (query.isEmpty()) return;
         try {
-            sendCommand("SEARCH_USERS", query);
+            sendCommand(Protocol.SEARCH_USERS, query);
         } catch (IOException e) {
             displayMessage_user_other("Lỗi tìm kiếm người dùng!", false, false);
         }
@@ -1694,7 +1698,7 @@ public class Chat_App_Controller {
 
     private void loadFriendRequests() {
         try {
-            sendCommand("GET_FRIEND_REQUESTS");
+            sendCommand(Protocol.GET_FRIEND_REQUESTS);
         } catch (IOException e) {
             displayMessage_user_other("Lỗi lấy danh sách lời mời kết bạn!", false, false);
         }

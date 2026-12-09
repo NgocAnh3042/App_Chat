@@ -3,6 +3,7 @@ package com.example.social_network_application.Server.View;
 
 import com.example.social_network_application.Server.Model.Client;
 import com.example.social_network_application.Server.Model.Message;
+import com.example.social_network_application.Util.Protocol;
 
 import java.io.DataOutputStream;
 import java.io.IOException;
@@ -21,7 +22,7 @@ public class NetworkView {
     }
 
     public void sendMessage(String senderId, String senderName, String message) throws IOException {
-        output.writeUTF("TEXT");
+        output.writeUTF(Protocol.TEXT);
         output.writeUTF(safe(senderId));
         output.writeUTF(safe(senderName));
         output.writeUTF(safe(message));
@@ -29,7 +30,7 @@ public class NetworkView {
     }
 
     public void sendFile(String senderId, String senderName, String fileName, byte[] data) throws IOException {
-        output.writeUTF("FILE");
+        output.writeUTF(Protocol.FILE);
         output.writeUTF(safe(senderId));
         output.writeUTF(safe(senderName));
         output.writeUTF(safe(fileName));
@@ -39,7 +40,7 @@ public class NetworkView {
     }
 
     public void sendImage(String senderId, String senderName, String imageName, byte[] data) throws IOException {
-        output.writeUTF("IMAGE");
+        output.writeUTF(Protocol.IMAGE);
         output.writeUTF(safe(senderId));
         output.writeUTF(safe(senderName));
         output.writeUTF(safe(imageName));
@@ -49,7 +50,7 @@ public class NetworkView {
     }
 
     public void sendVoice(String senderId, String senderName, String voiceName, byte[] data) throws IOException {
-        output.writeUTF("VOICE");
+        output.writeUTF(Protocol.VOICE);
         output.writeUTF(safe(senderId));
         output.writeUTF(safe(senderName));
         output.writeUTF(safe(voiceName));
@@ -59,14 +60,14 @@ public class NetworkView {
     }
 
     public void sendBroadcastMessage(String senderId, String message) throws IOException {
-        output.writeUTF("TONG");
+        output.writeUTF(Protocol.TONG);
         output.writeUTF(senderId);
         output.writeUTF(message);
         output.flush();
     }
 
     public void sendBroadcastFile(String senderName, String fileName, byte[] data) throws IOException {
-        output.writeUTF("TONG_FILE");
+        output.writeUTF(Protocol.TONG_FILE);
         output.writeUTF(senderName);
         output.writeUTF(fileName);
         output.writeLong(data.length);
@@ -75,7 +76,7 @@ public class NetworkView {
     }
 
     public void sendBroadcastImage(String senderName, String imageName, byte[] data) throws IOException {
-        output.writeUTF("TONG_IMAGE");
+        output.writeUTF(Protocol.TONG_IMAGE);
         output.writeUTF(senderName);
         output.writeUTF(imageName);
         output.writeLong(data.length);
@@ -84,7 +85,7 @@ public class NetworkView {
     }
 
     public void sendBroadcastVoice(String senderName, String voiceName, byte[] data) throws IOException {
-        output.writeUTF("TONG_VOICE");
+        output.writeUTF(Protocol.TONG_VOICE);
         output.writeUTF(senderName);
         output.writeUTF(voiceName);
         output.writeLong(data.length);
@@ -93,7 +94,7 @@ public class NetworkView {
     }
 
     public void sendBroadcastEmoji(String senderName, String emoji) throws IOException {
-        output.writeUTF("TONG_EMOJI");
+        output.writeUTF(Protocol.TONG_EMOJI);
         output.writeUTF(senderName);
         output.writeUTF(emoji);
         output.flush();
@@ -108,7 +109,7 @@ public class NetworkView {
 
         for (Client client : clients){
             if (client.getId() != id){
-                output.writeUTF("CLIENT_LIST");
+                output.writeUTF(Protocol.CLIENT_LIST);
                 output.writeUTF(clientList.toString());
                 output.flush();
             }
@@ -118,15 +119,15 @@ public class NetworkView {
 
 
     public void sendMessages(String partnerId, List<Message> messages) throws IOException {
-        output.writeUTF("MESSAGES");
+        output.writeUTF(Protocol.MESSAGES);
         output.writeUTF(safe(partnerId));
         output.writeInt(messages.size());
         for (Message msg : messages) {
             output.writeUTF(safe(msg.getSenderId()));
-            String type = msg.getType() != null ? msg.getType() : "MESSAGE";
+            String type = msg.getType() != null ? msg.getType() : Protocol.MESSAGE;
             output.writeUTF(type);
             byte[] content = msg.getContent() != null ? msg.getContent() : new byte[0];
-            if (type.equals("MESSAGE")) {
+            if (type.equals(Protocol.MESSAGE)) {
                 output.writeUTF(new String(content, StandardCharsets.UTF_8));
             } else {
                 output.writeLong(content.length);
@@ -143,7 +144,7 @@ public class NetworkView {
     }
 
     public void sendPost(String id, String name , String urlAvatar,String content,String urlImage,String thoiGian) throws IOException {
-        output.writeUTF("POST");
+        output.writeUTF(Protocol.POST);
         output.writeUTF(id);
         output.writeUTF(name);
         output.writeUTF(urlAvatar);
@@ -154,7 +155,7 @@ public class NetworkView {
     }
 
     public void sendPost_Server(String id, String name , String urlAvatar,String content,String urlImage,String thoiGian) throws IOException {
-        output.writeUTF("PHAT_POST");
+        output.writeUTF(Protocol.PHAT_POST);
         output.writeUTF(id);
         output.writeUTF(name);
         output.writeUTF(urlAvatar);

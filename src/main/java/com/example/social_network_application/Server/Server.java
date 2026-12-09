@@ -7,6 +7,7 @@ import com.example.social_network_application.Server.Model.Comment;
 import com.example.social_network_application.Server.Model.MessageRepository;
 import com.example.social_network_application.Server.Model.Post;
 import com.example.social_network_application.Util.Constants;
+import com.example.social_network_application.Util.Protocol;
 import java.io.*;
 import java.net.*;
 import java.sql.SQLException;
@@ -95,7 +96,7 @@ public class Server {
         try {
             synchronized (client.getSendLock()) {
                 DataOutputStream out = client.getOutputStream();
-                out.writeUTF("ERROR");
+                out.writeUTF(Protocol.ERROR);
                 out.writeUTF(safeStr(errorMessage));
                 out.flush();
             }
@@ -120,36 +121,36 @@ public class Server {
             while (true) {
                 String type = input.readUTF();
                 switch (type) {
-                    case "REMOVE_FRIEND":
+                    case Protocol.REMOVE_FRIEND:
                         String friendId = input.readUTF();
                         clientController.removeFriend(client.getId(), friendId);
                         break;
-                    case "ADD_FRIEND":
+                    case Protocol.ADD_FRIEND:
                         String targetId = input.readUTF();
                         clientController.addFriendRequest(client.getId(), targetId);
                         break;
-                    case "ACCEPT_FRIEND":
+                    case Protocol.ACCEPT_FRIEND:
                         String requesterId = input.readUTF();
                         clientController.acceptFriendRequest(client.getId(), requesterId);
                         break;
-                    case "REJECT_FRIEND":
+                    case Protocol.REJECT_FRIEND:
                         requesterId = input.readUTF();
                         clientController.rejectFriendRequest(client.getId(), requesterId);
                         break;
-                    case "GET_FRIEND_REQUESTS":
+                    case Protocol.GET_FRIEND_REQUESTS:
                         clientController.sendFriendRequests(client);
                         break;
-                    case "GET_FRIENDS":
+                    case Protocol.GET_FRIENDS:
                         clientController.sendFriendList(client);
                         break;
-                    case "SEARCH_USERS":
+                    case Protocol.SEARCH_USERS:
                         String query = input.readUTF();
                         clientController.searchUsers(client, query);
                         break;
-                    case "GET_SUGGESTED_FRIENDS":
+                    case Protocol.GET_SUGGESTED_FRIENDS:
                         clientController.sendSuggestedFriends(client);
                         break;
-                    case "DISCONNECT":
+                    case Protocol.DISCONNECT:
                         System.out.println("[MÁY CHỦ] Client " + client.getUsername() + " yêu cầu ngắt kết nối.");
                         disconnected = true;
                         clientController.removeClient(client);
@@ -157,12 +158,12 @@ public class Server {
                         socket.close();
                         return;
 
-                    case "GET_POST":
+                    case Protocol.GET_POST:
                         try {
                             List<Post> posts = MessageRepository.getAllPosts();
                             synchronized (client.getSendLock()) {
                                 DataOutputStream out = client.getOutputStream();
-                                out.writeUTF("POST");
+                                out.writeUTF(Protocol.POST);
                                 out.writeInt(posts.size());
                                 for (Post post : posts) {
                                     out.writeUTF(safeStr(post.getId()));
@@ -191,12 +192,12 @@ public class Server {
                             System.err.println("[MÁY CHỦ] Lỗi gửi bài viết: " + e.getMessage());
                         }
                         break;
-                    case "POST_TCN":
+                    case Protocol.POST_TCN:
                         try {
                             List<Post> posts = MessageRepository.getAllPostsByUserId(id);
                             synchronized (client.getSendLock()) {
                                 DataOutputStream out = client.getOutputStream();
-                                out.writeUTF("POST_TCN");
+                                out.writeUTF(Protocol.POST_TCN);
                                 out.writeInt(posts.size());
                                 for (Post post : posts) {
                                     out.writeUTF(safeStr(post.getId()));
@@ -225,7 +226,7 @@ public class Server {
                             System.err.println("[MÁY CHỦ] Lỗi gửi bài viết: " + e.getMessage());
                         }
                         break;
-                    case "ADD_COMMENT":
+                    case Protocol.ADD_COMMENT:
                         String commentPostId = input.readUTF();
                         String commentContent = input.readUTF();
                         try {
@@ -238,7 +239,7 @@ public class Server {
                             e.printStackTrace();
                         }
                         break;
-                    case "EDIT_POST":
+                    case Protocol.EDIT_POST:
                         String editPostId = input.readUTF();
                         String newContent = input.readUTF();
                         String newImageUrl = input.readUTF();
@@ -251,7 +252,7 @@ public class Server {
                             e.printStackTrace();
                         }
                         break;
-                    case "DELETE_POST":
+                    case Protocol.DELETE_POST:
                         String deletePostId = input.readUTF();
                         try {
                             if (MessageRepository.deletePost(deletePostId, client.getId())) {
@@ -262,7 +263,7 @@ public class Server {
                             e.printStackTrace();
                         }
                         break;
-                    case "PHAT_POST":
+                    case Protocol.PHAT_POST:
                         String UserId = input.readUTF();
                         input.readUTF(); // NameUser
                         input.readUTF(); // Avatar
@@ -271,12 +272,12 @@ public class Server {
                         input.readUTF(); // Time
                         MessageRepository.addPost(UserId, Content, Picture);
                         break;
-                    case "MESSAGE":
+                    case Protocol.MESSAGE:
                         String receiverId = input.readUTF();
                         String content = input.readUTF();
                         messageController.handlePrivateMessage(client, receiverId, content);
                         break;
-                    case "FILE":
+                    case Protocol.FILE:
                         receiverId = input.readUTF();
                         String fileName = input.readUTF();
                         long fileSize = input.readLong();
@@ -290,7 +291,7 @@ public class Server {
                         input.readFully(fileData);
                         messageController.handlePrivateFile(client, receiverId, fileName, fileData);
                         break;
-                    case "IMAGE":
+                    case Protocol.IMAGE:
                         receiverId = input.readUTF();
                         String imageName = input.readUTF();
                         fileSize = input.readLong();
@@ -304,7 +305,7 @@ public class Server {
                         input.readFully(imageData);
                         messageController.handlePrivateImage(client, receiverId, imageName, imageData);
                         break;
-                    case "VOICE":
+                    case Protocol.VOICE:
                         receiverId = input.readUTF();
                         String voiceName = input.readUTF();
                         fileSize = input.readLong();
@@ -318,11 +319,11 @@ public class Server {
                         input.readFully(voiceData);
                         messageController.handlePrivateVoice(client, receiverId, voiceName, voiceData);
                         break;
-                    case "TONG":
+                    case Protocol.TONG:
                         content = input.readUTF();
                         messageController.handleBroadcastMessage(client, content);
                         break;
-                    case "TONG_FILE":
+                    case Protocol.TONG_FILE:
                         fileName = input.readUTF();
                         fileSize = input.readLong();
                         if (fileSize < 0) throw new IOException("Invalid broadcast file size: " + fileSize);
@@ -335,7 +336,7 @@ public class Server {
                         input.readFully(fileData);
                         messageController.handleBroadcastFile(client, fileName, fileData);
                         break;
-                    case "TONG_IMAGE":
+                    case Protocol.TONG_IMAGE:
                         imageName = input.readUTF();
                         fileSize = input.readLong();
                         if (fileSize < 0) throw new IOException("Invalid broadcast image size: " + fileSize);
@@ -348,7 +349,7 @@ public class Server {
                         input.readFully(imageData);
                         messageController.handleBroadcastImage(client, imageName, imageData);
                         break;
-                    case "TONG_VOICE":
+                    case Protocol.TONG_VOICE:
                         voiceName = input.readUTF();
                         fileSize = input.readLong();
                         if (fileSize < 0) throw new IOException("Invalid broadcast voice size: " + fileSize);
@@ -361,15 +362,15 @@ public class Server {
                         input.readFully(voiceData);
                         messageController.handleBroadcastVoice(client, voiceName, voiceData);
                         break;
-                    case "TONG_EMOJI":
+                    case Protocol.TONG_EMOJI:
                         String emoji = input.readUTF();
                         messageController.handleBroadcastEmoji(client, emoji);
                         break;
-                    case "GET_MESSAGES":
+                    case Protocol.GET_MESSAGES:
                         String partnerId = input.readUTF();
                         messageController.handleGetMessages(client, partnerId);
                         break;
-                    case "GET_CLIENTS":
+                    case Protocol.GET_CLIENTS:
                         clientController.sendClientList(client, id);
                         break;
                 }
