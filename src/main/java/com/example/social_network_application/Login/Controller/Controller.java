@@ -2,11 +2,12 @@ package com.example.social_network_application.Login.Controller;
 
 import com.example.social_network_application.Client.Controller.Chat_App_Controller;
 import com.example.social_network_application.Client.Model.UserSession;
-import com.example.social_network_application.Login.Ma_Hoa.SHA256Example;
-import com.example.social_network_application.Login.Mail.MailSender;
+import com.example.social_network_application.Login.Network.AuthClient;
+import com.example.social_network_application.Login.Network.AuthClient.AuthResult;
+import com.example.social_network_application.Login.Network.AuthClient.UserInfo;
 import com.example.social_network_application.Login.Service.PasswordValidator;
-import com.example.social_network_application.Login.Sql.Database;
-import jakarta.mail.MessagingException;
+import com.example.social_network_application.Util.Protocol;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -25,8 +26,9 @@ import javafx.stage.Stage;
 
 import java.io.File;
 import java.io.IOException;
-import java.security.NoSuchAlgorithmException;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class Controller {
     @FXML
@@ -51,6 +53,10 @@ public class Controller {
     @FXML
     private Button button_Login;
     @FXML
+    private Button button_Register;
+    @FXML
+    private Button button_Ok;
+    @FXML
     private Button cf1;
     @FXML
     private Button cf2;
@@ -68,8 +74,8 @@ public class Controller {
     private ImageView image;
 
     private String urlAvatar;
-    private String OTP;
     private String emaill;
+    private final AuthClient authClient = new AuthClient();
 
     private void showAlert(Alert.AlertType type, String message) {
         Alert alert = new Alert(type, message);
@@ -86,8 +92,34 @@ public class Controller {
         return true;
     }
 
+    private void runAsyncAuth(Button actionButton, Supplier<AuthResult> task, Consumer<AuthResult> uiHandler) {
+        if (actionButton != null) {
+            actionButton.setDisable(true);
+        }
+        Thread t = new Thread(() -> {
+            AuthResult result = task.get();
+            Platform.runLater(() -> {
+                if (actionButton != null) {
+                    actionButton.setDisable(false);
+                }
+                uiHandler.accept(result);
+            });
+        });
+        t.setDaemon(true);
+        t.start();
+    }
+
+    private static void populateSession(UserInfo user) {
+        if (user == null) return;
+        UserSession session = UserSession.getInstance();
+        session.setUserId(user.id());
+        session.setName(user.username());
+        session.setEmail(user.email());
+        session.setUrlAvatar(user.avatarUrl());
+    }
+
     @FXML
-    private void button_Login() throws NoSuchAlgorithmException {
+    private void button_Login() {
         String userName = text_Username_Login.getText().trim();
         String password = text_Password_Login.getText();
 
@@ -96,41 +128,48 @@ public class Controller {
             return;
         }
 
-        String hashedPass = SHA256Example.toSHA256(password);
-        if (Database.checkLogin(userName, hashedPass)) {
-            Database.getIdAndAvatarUrl(userName);
-            openDasboarhClient();
-            return;
-        }
-
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
-        confirm.setTitle("Đăng nhập thất bại");
-        confirm.setHeaderText(null);
-        confirm.setContentText("Tên đăng nhập hoặc mật khẩu không đúng.");
-        ButtonType retryBtn = new ButtonType("Thử lại");
-        ButtonType forgotBtn = new ButtonType("Quên mật khẩu");
-        confirm.getButtonTypes().setAll(retryBtn, forgotBtn);
-
-        Optional<ButtonType> choice = confirm.showAndWait();
-        if (choice.isPresent() && choice.get() == forgotBtn) {
-            String email = Database.getEmailByUsername(userName);
-            if (email == null || email.trim().isEmpty()) {
-                showAlert(Alert.AlertType.ERROR, "Không tìm thấy tài khoản!");
+        runAsyncAuth(button_Login, () -> authClient.login(userName, password), res -> {
+            if (res.connectionError()) {
+                showAlert(Alert.AlertType.ERROR, res.message());
                 return;
             }
-            emaill = email;
-            try {
-                MailSender mailSender = new MailSender();
-                OTP = mailSender.sendPasswordResetEmail(email);
-                showAlert(Alert.AlertType.INFORMATION, "Mã đã gửi.\nVui lòng kiểm tra hộp thư: " + email);
-                resetOtpPaneState();
-                pane_Login.setVisible(false);
-                pane_Otp.setVisible(true);
-            } catch (MessagingException e) {
-                e.printStackTrace();
-                showAlert(Alert.AlertType.ERROR, "Không thể gửi email đặt lại mật khẩu: " + e.getMessage());
+            if (res.ok()) {
+                populateSession(res.user());
+                openDasboarhClient();
+                return;
             }
-        }
+            if (Protocol.AUTH_RATE_LIMITED.equals(res.code())) {
+                showAlert(Alert.AlertType.WARNING, res.message());
+                return;
+            }
+
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+            confirm.setTitle("Đăng nhập thất bại");
+            confirm.setHeaderText(null);
+            confirm.setContentText("Tên đăng nhập hoặc mật khẩu không đúng.");
+            ButtonType retryBtn = new ButtonType("Thử lại");
+            ButtonType forgotBtn = new ButtonType("Quên mật khẩu");
+            confirm.getButtonTypes().setAll(retryBtn, forgotBtn);
+
+            Optional<ButtonType> choice = confirm.showAndWait();
+            if (choice.isPresent() && choice.get() == forgotBtn) {
+                runAsyncAuth(button_Login, () -> authClient.sendOtp(userName), otpRes -> {
+                    if (otpRes.connectionError()) {
+                        showAlert(Alert.AlertType.ERROR, otpRes.message());
+                        return;
+                    }
+                    if (!otpRes.ok()) {
+                        showAlert(Alert.AlertType.ERROR, otpRes.message());
+                        return;
+                    }
+                    emaill = otpRes.email();
+                    showAlert(Alert.AlertType.INFORMATION, "Mã đã gửi.\nVui lòng kiểm tra hộp thư: " + emaill);
+                    resetOtpPaneState();
+                    pane_Login.setVisible(false);
+                    pane_Otp.setVisible(true);
+                });
+            }
+        });
     }
 
     private void resetOtpPaneState() {
@@ -147,16 +186,22 @@ public class Controller {
     @FXML
     private void cf1() {
         String enteredOtp = otp.getText().trim();
-        if (OTP != null && enteredOtp.equals(OTP)) {
-            otp.setVisible(false);
-            cf1.setVisible(false);
+        runAsyncAuth(cf1, () -> authClient.verifyOtp(emaill, enteredOtp), res -> {
+            if (res.connectionError()) {
+                showAlert(Alert.AlertType.ERROR, res.message());
+                return;
+            }
+            if (res.ok()) {
+                otp.setVisible(false);
+                cf1.setVisible(false);
 
-            pass.setVisible(true);
-            pass2.setVisible(true);
-            cf2.setVisible(true);
-        } else {
-            showAlert(Alert.AlertType.ERROR, "Mã OTP không đúng.");
-        }
+                pass.setVisible(true);
+                pass2.setVisible(true);
+                cf2.setVisible(true);
+            } else {
+                showAlert(Alert.AlertType.ERROR, res.message());
+            }
+        });
     }
 
     @FXML
@@ -175,20 +220,21 @@ public class Controller {
             showAlert(Alert.AlertType.WARNING, "Mật khẩu phải trùng nhau.");
             return;
         }
-        try {
-            String hashedPass = SHA256Example.toSHA256(passw);
-            if (Database.updatePasswordByEmail(emaill, hashedPass)) {
+
+        runAsyncAuth(cf2, () -> authClient.resetPassword(emaill, passw), res -> {
+            if (res.connectionError()) {
+                showAlert(Alert.AlertType.ERROR, res.message());
+                return;
+            }
+            if (res.ok()) {
                 showAlert(Alert.AlertType.INFORMATION, "Cập nhật mật khẩu thành công.");
                 resetOtpPaneState();
                 pane_Otp.setVisible(false);
                 pane_Login.setVisible(true);
             } else {
-                showAlert(Alert.AlertType.ERROR, "Không thể cập nhật mật khẩu.");
+                showAlert(Alert.AlertType.ERROR, res.message());
             }
-        } catch (NoSuchAlgorithmException e) {
-            e.printStackTrace();
-            showAlert(Alert.AlertType.ERROR, "Lỗi mã hóa mật khẩu: " + e.getMessage());
-        }
+        });
     }
 
     @FXML
@@ -209,12 +255,23 @@ public class Controller {
             showAlert(Alert.AlertType.WARNING, "Mật khẩu không trùng khớp.\nVui lòng nhập lại.");
             return;
         }
-        if (Database.existsByUsernameOrEmail(userName, email)) {
-            showAlert(Alert.AlertType.WARNING, "Tên đăng nhập hoặc email đã được sử dụng!");
-            return;
-        }
-        pane_Register.setVisible(false);
-        pane_Avatar.setVisible(true);
+
+        runAsyncAuth(button_Register, () -> authClient.checkUserExists(userName, email), res -> {
+            if (res.connectionError()) {
+                showAlert(Alert.AlertType.ERROR, res.message());
+                return;
+            }
+            if (!res.ok()) {
+                showAlert(Alert.AlertType.ERROR, res.message());
+                return;
+            }
+            if (res.exists()) {
+                showAlert(Alert.AlertType.WARNING, "Tên đăng nhập hoặc email đã được sử dụng!");
+                return;
+            }
+            pane_Register.setVisible(false);
+            pane_Avatar.setVisible(true);
+        });
     }
 
     @FXML
@@ -249,23 +306,30 @@ public class Controller {
     }
 
     @FXML
-    private void button_Ok() throws NoSuchAlgorithmException {
-        UserSession session = UserSession.getInstance();
+    private void button_Ok() {
         String userName = text_Username_Register.getText().trim();
         String email = text_Email_Register.getText().trim();
         String password = text_Password_Register.getText();
+        String avatarToSend = urlAvatar != null ? urlAvatar : "";
 
-        String hashedPass = SHA256Example.toSHA256(password);
-        boolean ok = Database.add_Into(userName, hashedPass, email, urlAvatar != null ? urlAvatar : "");
-        if (!ok) {
-            showAlert(Alert.AlertType.ERROR, "Đăng ký thất bại! Tên đăng nhập hoặc email có thể đã tồn tại.");
-            return;
-        }
-
-        session.setName(userName);
-        session.setEmail(email);
-        Database.getIdAndAvatarUrl(userName);
-        openDasboarhClient();
+        runAsyncAuth(button_Ok, () -> authClient.register(userName, password, email, avatarToSend), res -> {
+            if (res.connectionError()) {
+                showAlert(Alert.AlertType.ERROR, res.message());
+                return;
+            }
+            if (!res.ok()) {
+                String msg = res.message() != null && !res.message().isEmpty()
+                        ? res.message()
+                        : "Đăng ký thất bại! Tên đăng nhập hoặc email có thể đã tồn tại.";
+                showAlert(Alert.AlertType.ERROR, msg);
+                return;
+            }
+            UserSession session = UserSession.getInstance();
+            session.setName(userName);
+            session.setEmail(email);
+            populateSession(res.user());
+            openDasboarhClient();
+        });
     }
 
     private void openDasboarhClient() {
