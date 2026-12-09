@@ -1,7 +1,7 @@
 package com.example.social_network_application.Server.Controller;
 
 import com.example.social_network_application.Server.Model.Client;
-import com.example.social_network_application.Server.Model.MessageRepository;
+import com.example.social_network_application.Server.Repository.FriendRepository;
 import com.example.social_network_application.Util.Protocol;
 
 import java.io.DataOutputStream;
@@ -36,7 +36,7 @@ public class ClientController {
 
     private void notifyFriendsOnlineStatus(Client client, boolean isOnline) {
         try {
-            List<Client> friends = MessageRepository.getFriends(client.getId());
+            List<Client> friends = FriendRepository.getFriends(client.getId());
             for (Client friend : friends) {
                 Client friendClient = findClientById(friend.getId());
                 if (friendClient != null) {
@@ -95,7 +95,7 @@ public class ClientController {
 
     public void addFriendRequest(String userId, String targetId) {
         try {
-            MessageRepository.addFriendRequest(userId, targetId);
+            FriendRepository.addFriendRequest(userId, targetId);
             String senderName = resolveUsername(userId);
             String senderAvatar = resolveAvatarUrl(userId);
             Client targetClient = findClientById(targetId);
@@ -121,7 +121,7 @@ public class ClientController {
 
     public void acceptFriendRequest(String userId, String requesterId) {
         try {
-            MessageRepository.acceptFriendRequest(userId, requesterId);
+            FriendRepository.acceptFriendRequest(userId, requesterId);
             notifyFriendStatusChange(userId, requesterId, Protocol.FRIEND_ACCEPTED);
             Client user = findClientById(userId);
             Client requester = findClientById(requesterId);
@@ -140,7 +140,7 @@ public class ClientController {
 
     public void rejectFriendRequest(String userId, String requesterId) {
         try {
-            MessageRepository.rejectFriendRequest(userId, requesterId);
+            FriendRepository.rejectFriendRequest(userId, requesterId);
             Client user = findClientById(userId);
             Client requester = findClientById(requesterId);
             if (user != null) sendSuggestedFriends(user);
@@ -152,7 +152,7 @@ public class ClientController {
 
     public void sendFriendRequests(Client client) {
         try {
-            List<Client> requests = MessageRepository.getFriendRequests(client.getId());
+            List<Client> requests = FriendRepository.getFriendRequests(client.getId());
             synchronized (client.getSendLock()) {
                 DataOutputStream out = client.getOutputStream();
                 out.writeUTF(Protocol.FRIEND_REQUESTS);
@@ -171,7 +171,7 @@ public class ClientController {
 
     public void sendFriendList(Client client) {
         try {
-            List<Client> friends = MessageRepository.getFriends(client.getId());
+            List<Client> friends = FriendRepository.getFriends(client.getId());
             synchronized (client.getSendLock()) {
                 DataOutputStream out = client.getOutputStream();
                 out.writeUTF(Protocol.FRIEND_LIST);
@@ -192,7 +192,7 @@ public class ClientController {
 
     public void searchUsers(Client client, String query) {
         try {
-            List<Client> results = MessageRepository.searchUsers(query, client.getId());
+            List<Client> results = FriendRepository.searchUsers(query, client.getId());
             synchronized (client.getSendLock()) {
                 DataOutputStream out = client.getOutputStream();
                 out.writeUTF(Protocol.SEARCH_RESULTS);
@@ -211,7 +211,7 @@ public class ClientController {
 
     public void sendSuggestedFriends(Client client) {
         try {
-            List<Client> suggestions = MessageRepository.getSuggestedFriends(client.getId());
+            List<Client> suggestions = FriendRepository.getSuggestedFriends(client.getId());
             synchronized (client.getSendLock()) {
                 DataOutputStream out = client.getOutputStream();
                 out.writeUTF(Protocol.SUGGESTED_FRIENDS);
@@ -230,7 +230,7 @@ public class ClientController {
 
     private String resolveAvatarUrl(String userId) {
         try {
-            return MessageRepository.getAvatarUrlById(userId);
+            return FriendRepository.getAvatarUrlById(userId);
         } catch (SQLException e) {
             e.printStackTrace();
             return "";
@@ -243,7 +243,7 @@ public class ClientController {
             return online.getUsername();
         }
         try {
-            return MessageRepository.getUsernameById(userId);
+            return FriendRepository.getUsernameById(userId);
         } catch (SQLException e) {
             e.printStackTrace();
             return "";
@@ -294,7 +294,7 @@ public class ClientController {
 
     public void removeFriend(String userId, String friendId) {
         try {
-            MessageRepository.removeFriend(userId, friendId);
+            FriendRepository.removeFriend(userId, friendId);
             notifyFriendStatusChange(userId, friendId, Protocol.FRIEND_REMOVED);
             Client user = findClientById(userId);
             Client friend = findClientById(friendId);

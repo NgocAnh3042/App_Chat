@@ -3,7 +3,7 @@ package com.example.social_network_application.Server.Controller;
 import com.example.social_network_application.Server.Model.Client;
 import com.example.social_network_application.Server.Model.Comment;
 import com.example.social_network_application.Server.Model.Message;
-import com.example.social_network_application.Server.Model.MessageRepository;
+import com.example.social_network_application.Server.Repository.ChatMessageRepository;
 import com.example.social_network_application.Server.View.NetworkView;
 import com.example.social_network_application.Util.Protocol;
 
@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MessageController {
-    private final MessageRepository repository = new MessageRepository();
+    private final ChatMessageRepository repository = new ChatMessageRepository();
     private final List<Client> clients;
 
     public MessageController(List<Client> clients) {
