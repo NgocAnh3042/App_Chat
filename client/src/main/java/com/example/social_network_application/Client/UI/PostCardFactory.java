@@ -190,13 +190,22 @@ public class PostCardFactory {
                     },
                     () -> {
                         if (key.equals(imageHolder.getUserData())) {
-                            imageHolder.getChildren().clear();
-                            imageHolder.setVisible(false);
-                            imageHolder.setManaged(false);
+                            showImageErrorPlaceholder(imageHolder);
                         }
                     }
             );
+        } else {
+            showImageErrorPlaceholder(imageHolder);
         }
+    }
+
+    private static void showImageErrorPlaceholder(VBox imageHolder) {
+        Label placeholder = new Label("Không thể tải ảnh");
+        placeholder.setStyle("-fx-text-fill: #999999; -fx-font-size: 12px; -fx-background-color: #2A2A2A; "
+                + "-fx-border-color: #444444; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 10 14 10 14;");
+        imageHolder.getChildren().setAll(placeholder);
+        imageHolder.setVisible(true);
+        imageHolder.setManaged(true);
     }
 
     private static void showImageInHolder(VBox imageHolder, Image postImage, double fitWidth) {

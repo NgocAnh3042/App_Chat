@@ -146,6 +146,9 @@ public class RmiServer {
                     RmiSerialFilter.mediaFilter()
             );
             registry.rebind(Constants.RMI_MEDIA_SERVICE, stub);
+            if (mediaServiceImpl instanceof MediaServiceImpl impl) {
+                System.out.println("[RMI MEDIA] uploads dir = " + impl.getUploadDir());
+            }
         }
         if (chatServiceImpl != null) {
             Remote stub = exportWithFilter(
