@@ -1,5 +1,5 @@
-HUONG DAN CAI DAT VA SU DUNG WAVETALK CLIENT (WINDOWS)
-=======================================================
+HUONG DAN CAI DAT VA SU DUNG WAVETALK CLIENT (WINDOWS - JAVA RMI)
+==================================================================
 
 1. GIAI NEN
 - Giai nen toan bo file WaveTalk-Client.zip ra mot thu muc bat ky (vi du: D:\WaveTalk-Client).
@@ -12,33 +12,44 @@ HUONG DAN CAI DAT VA SU DUNG WAVETALK CLIENT (WINDOWS)
   (dat ngay canh file WaveTalk.exe).
 - Mo file client.properties bang Notepad va sua dong host thanh IP LAN cua may dang chay Server:
     host=192.168.1.10
-    port=1234
-  (Thay 192.168.1.10 bang IP that cua may Server; giu nguyen port=1234 neu Server dung cong mac dinh).
+    rmi.port=1099
+  (Thay 192.168.1.10 bang IP that cua may Server; giu nguyen rmi.port=1099 neu Server dung cong mac dinh).
+- Neu may ban co VPN, VMware, VirtualBox, WSL hoac Docker:
+  Bo dau # o dong client.hostname= va dien dung IP LAN Wi-Fi/Ethernet cua may ban (lay bang lenh ipconfig),
+  de Server goi callback nhan tin nhan realtime ve dung card mang LAN.
 
-3. CHAY UNG DUNG
+3. CHAY UNG DUNG & CHO PHEP WALL CHO WAVETALK.EXE
 - Mo thu muc WaveTalk-Client va nhap dup (double-click) vao WaveTalk.exe.
-- Khong can cai dat Java hay JavaFX truoc (bo runtime da duoc dong goi san trong thu muc runtime\).
-- Luu y quan trong neu tao Shortcut ra Desktop:
-  Khi tao shortcut, hay kiem tra chuot phai -> Properties -> o "Start in" (Thu muc bat dau)
-  phai tro dung ve thu muc WaveTalk-Client (vi du: D:\WaveTalk-Client). Neu o "Start in" tro sai cho,
-  ung dung se khong doc duoc file client.properties canh WaveTalk.exe ma tu ket noi ve localhost.
+- Khong can cai dat Java hay JavaFX truoc (bo runtime Java 21 + java.rmi da duoc dong goi san trong runtime\).
+- QUAN TRONG (Windows Firewall tren may Client):
+  Lan dau mo app, Windows Defender Firewall se hoi quyen mang cho WaveTalk.exe:
+  -> Tich chon mang "Private networks" (mang noi bo / gia dinh) roi bam "Allow access".
+  -> Neu bam Cancel, ban van gui tin len duoc nhung se KHONG nhan duoc tin nhan / binh luan realtime tu Server.
+  -> Neu can mo theo cong co dinh, them dong client.callback.port=1101 vao client.properties va mo Inbound TCP 1101.
+- Luu y neu tao Shortcut ra Desktop:
+  Chuot phai shortcut -> Properties -> kiem tra o "Start in" (Thu muc bat dau) phai tro dung ve thu muc WaveTalk-Client
+  (vi du: D:\WaveTalk-Client), neu khong app se khong doc duoc file client.properties canh WaveTalk.exe.
 
 4. XU LY CANH BAO WINDOWS DEFENDER SMARTSCREEN
 - Lan dau chay, Windows co the hien thong bao "Windows protected your PC" vi ung dung chua ky so:
   1) Bam vao chu "More info" (Thong tin them).
   2) Bam nut "Run anyway" (Van chay).
 
-5. XU LY LOI KHONG KET NOI DUOC SERVER
+5. XU LY LOI KHONG KET NOI DUOC SERVER HOAC KHONG NHAN DUOC TIN REALTIME
 Neu ung dung bao "Khong the ket noi toi server!":
 - Kiem tra may ban va may Server da ket noi cung mang Wi-Fi / mang LAN chua.
-- Kiem tra lai IP cua may Server (tren may Server mo CMD va go: ipconfig) co khop voi gia tri host= trong client.properties khong.
-- Tren may Server: kiem tra Server da duoc mo va dang lang nghe o cong 1234 chua.
-- Tren may Server: kiem tra Windows Firewall co chan cong TCP 1234 khong (can cho phep Inbound Rule cho TCP port 1234 o mang Private/LAN).
+- Kiem tra lai IP cua may Server (tren may Server mo CMD va go: ipconfig) co khop voi host= trong client.properties khong.
+- Tren may Server: dam bao Server dang chay (hien [RMI SERVER] Registry port = 1099, Export port = 1100)
+  va da mo Windows Firewall cho 2 cong Inbound TCP 1099 va 1100 (mang Private/LAN).
+- Kiem tra cong tu may Client bang PowerShell:
+    Test-NetConnection <IP_SERVER> -Port 1099
+    Test-NetConnection <IP_SERVER> -Port 1100
+  Ca hai phai bao TcpTestSucceeded : True.
 
 6. CACH CAU HINH DU PHONG QUA app\WaveTalk.cfg
 Trong truong hop ban chay tu shortcut bi sai thu muc bat dau ("Start in") hoac muon co dinh IP Server bat ke chay tu dau:
 - Mo file app\WaveTalk.cfg bang Notepad.
 - Duoi muc [JavaOptions], them 2 dong sau (thay 192.168.1.10 bang IP may Server):
     java-options=-Dwavetalk.host=192.168.1.10
-    java-options=-Dwavetalk.port=1234
+    java-options=-Dwavetalk.rmi.port=1099
 - Luu file lai va mo lai WaveTalk.exe. Tham so nay duoc uu tien cao hon file client.properties.
