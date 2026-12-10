@@ -1,3 +1,8 @@
+@font-face {
+    font-family: "Baloo 2 ExtraBold";
+    src: url("fonts/Baloo2-ExtraBold.ttf");
+}
+
 /* Áp dụng cho tất cả các Pane (bao gồm BorderPane, StackPane, VBox, HBox, v.v.) */
 Pane {
     -fx-background-color: #121212;  /* Nền đen sang trọng */

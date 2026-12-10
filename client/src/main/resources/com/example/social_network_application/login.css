@@ -1,3 +1,8 @@
+@font-face {
+    font-family: "Baloo 2 ExtraBold";
+    src: url("fonts/Baloo2-ExtraBold.ttf");
+}
+
 #chinh {
     -fx-background-image: url("Image/d.jpg");
     -fx-background-color: rgba(0, 0, 0, 0.6);
