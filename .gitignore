@@ -44,3 +44,6 @@ client.properties
 # Server media & local config
 uploads/
 server.properties
+
+# Client image cache
+.wavetalk-cache/
