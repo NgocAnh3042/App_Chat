@@ -47,6 +47,45 @@ public final class ServerConfig {
         return Constants.PORT;
     }
 
+    public static int getRmiPort() {
+        Integer sysPort = parseValidPort(System.getProperty("wavetalk.rmi.port"));
+        if (sysPort != null) {
+            return sysPort;
+        }
+        Properties props = loadProperties();
+        Integer propPort = parseValidPort(props.getProperty("rmi.port"));
+        if (propPort != null) {
+            return propPort;
+        }
+        return Constants.RMI_REGISTRY_PORT;
+    }
+
+    public static int getClientCallbackPort() {
+        Integer sysPort = parsePortAllowingZero(System.getProperty("wavetalk.client.callback.port"));
+        if (sysPort != null) {
+            return sysPort;
+        }
+        Properties props = loadProperties();
+        Integer propPort = parsePortAllowingZero(props.getProperty("client.callback.port"));
+        if (propPort != null) {
+            return propPort;
+        }
+        return Constants.RMI_CLIENT_CALLBACK_PORT;
+    }
+
+    public static String getClientHostname() {
+        String sysHost = System.getProperty("wavetalk.client.hostname");
+        if (sysHost != null && !sysHost.trim().isEmpty()) {
+            return sysHost.trim();
+        }
+        Properties props = loadProperties();
+        String propHost = props.getProperty("client.hostname");
+        if (propHost != null && !propHost.trim().isEmpty()) {
+            return propHost.trim();
+        }
+        return null;
+    }
+
     public static Path getCacheDir() {
         String sysDir = System.getProperty("wavetalk.cache.dir");
         if (sysDir != null && !sysDir.trim().isEmpty()) {
@@ -81,6 +120,18 @@ public final class ServerConfig {
         try {
             int p = Integer.parseInt(raw.trim());
             return (p >= 1 && p <= 65535) ? p : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static Integer parsePortAllowingZero(String raw) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return null;
+        }
+        try {
+            int p = Integer.parseInt(raw.trim());
+            return (p >= 0 && p <= 65535) ? p : null;
         } catch (NumberFormatException e) {
             return null;
         }

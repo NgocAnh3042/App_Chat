@@ -2,8 +2,8 @@ package com.example.social_network_application.Client.Controller;
 
 import com.example.social_network_application.Client.Config.ServerConfig;
 import com.example.social_network_application.Client.Model.UserSession;
-import com.example.social_network_application.Client.Network.ChatSocketClient;
-import com.example.social_network_application.Client.Network.MediaClient;
+import com.example.social_network_application.Rmi.Client.ChatRmiClient;
+import com.example.social_network_application.Rmi.Client.RmiMediaClient;
 import com.example.social_network_application.Client.Service.ImageCache;
 import com.example.social_network_application.Client.Service.VoiceRecorderService;
 import com.example.social_network_application.Client.UI.ChatMessageRenderer;
@@ -105,7 +105,7 @@ public class Chat_App_Controller {
     private String nameUser;
     private String idUser;
     private String urlAvatar;
-    private ChatSocketClient socketClient;
+    private ChatRmiClient socketClient;
 
     private final Map<String, String> clientMap = new HashMap<>();
     private final Map<String, String> friendAvatarMap = new HashMap<>();
@@ -157,30 +157,29 @@ public class Chat_App_Controller {
             txt_Search_Chat.textProperty().addListener((obs, oldVal, newVal) -> friendListRenderer.filterChatFriendList(newVal));
         }
 
-        socketClient = new ChatSocketClient(createPacketListener());
-        if (!socketClient.connect(ServerConfig.getHost(), ServerConfig.getPort())) {
+        socketClient = new ChatRmiClient(createPacketListener());
+        if (!socketClient.connect(
+                ServerConfig.getHost(),
+                ServerConfig.getRmiPort(),
+                UserSession.getInstance().getSessionToken())) {
+            displayMessage_user_other("Không thể kết nối tới RMI server!", false, true);
             return;
         }
-        try {
-            socketClient.sendInitialHandshake(idUser, nameUser);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        socketClient.startReceiving();
+        socketClient.sendInitialHandshake();
     }
 
     private void sendCommand(String... parts) throws IOException {
         socketClient.sendCommand(parts);
     }
 
-    private ChatSocketClient.PacketListener createPacketListener() {
-        return new ChatSocketClient.PacketListener() {
+    private ChatRmiClient.PacketListener createPacketListener() {
+        return new ChatRmiClient.PacketListener() {
             @Override
-            public void onFeedPosts(List<ChatSocketClient.PostPayload> posts) {
+            public void onFeedPosts(List<ChatRmiClient.PostPayload> posts) {
                 List<VBox> newPosts = new ArrayList<>();
                 Map<String, Xu_Ly_SK.PostViewHandle> newHandles = new HashMap<>();
                 Xu_Ly_SK.PostActions actions = createPostActions();
-                for (ChatSocketClient.PostPayload post : posts) {
+                for (ChatRmiClient.PostPayload post : posts) {
                     List<Xu_Ly_SK.CommentItem> comments = mapComments(post.comments());
                     Xu_Ly_SK.PostViewHandle handle = Xu_Ly_SK.createPostView(
                             post.postId(), post.authorId(), idUser, post.username(), post.avatarUrl(),
@@ -203,11 +202,11 @@ public class Chat_App_Controller {
             }
 
             @Override
-            public void onProfilePosts(List<ChatSocketClient.PostPayload> posts) {
+            public void onProfilePosts(List<ChatRmiClient.PostPayload> posts) {
                 List<VBox> newPosts = new ArrayList<>();
                 Map<String, Xu_Ly_SK.PostViewHandle> newHandles = new HashMap<>();
                 Xu_Ly_SK.PostActions actions = createPostActions();
-                for (ChatSocketClient.PostPayload post : posts) {
+                for (ChatRmiClient.PostPayload post : posts) {
                     List<Xu_Ly_SK.CommentItem> comments = mapComments(post.comments());
                     Xu_Ly_SK.PostViewHandle handle = Xu_Ly_SK.createPostView(
                             post.postId(), post.authorId(), idUser, post.username(), post.avatarUrl(),
@@ -278,11 +277,11 @@ public class Chat_App_Controller {
             }
 
             @Override
-            public void onFriendList(List<ChatSocketClient.FriendEntry> friends) {
+            public void onFriendList(List<ChatRmiClient.FriendEntry> friends) {
                 Map<String, String> newClientMap = new HashMap<>();
                 Map<String, String> newAvatarMap = new HashMap<>();
                 Map<String, Boolean> newStatusMap = new HashMap<>();
-                for (ChatSocketClient.FriendEntry f : friends) {
+                for (ChatRmiClient.FriendEntry f : friends) {
                     newClientMap.put(f.id(), f.name());
                     newAvatarMap.put(f.id(), f.avatarUrl());
                     newStatusMap.put(f.id(), f.online());
@@ -297,7 +296,7 @@ public class Chat_App_Controller {
                     client_List.getChildren().clear();
                     vbox_List_Friend.getChildren().clear();
 
-                    for (ChatSocketClient.FriendEntry f : friends) {
+                    for (ChatRmiClient.FriendEntry f : friends) {
                         String friendId = f.id();
                         String friendName = f.name();
                         String avatarUrl = f.avatarUrl();
@@ -370,21 +369,21 @@ public class Chat_App_Controller {
             }
 
             @Override
-            public void onSearchResults(List<ChatSocketClient.UserSummary> users) {
+            public void onSearchResults(List<ChatRmiClient.UserSummary> users) {
                 Platform.runLater(() -> {
                     vBox_Search_Friend.getChildren().clear();
                     if (users.isEmpty()) {
                         vBox_Search_Friend.getChildren().add(new Label("Không tìm thấy người dùng phù hợp."));
                         return;
                     }
-                    for (ChatSocketClient.UserSummary u : users) {
+                    for (ChatRmiClient.UserSummary u : users) {
                         vBox_Search_Friend.getChildren().add(createAddFriendRow(u.id(), u.name(), u.avatarUrl()));
                     }
                 });
             }
 
             @Override
-            public void onSuggestedFriends(List<ChatSocketClient.UserSummary> users) {
+            public void onSuggestedFriends(List<ChatRmiClient.UserSummary> users) {
                 Platform.runLater(() -> {
                     if (vBox_Suggest_Friend == null) return;
                     vBox_Suggest_Friend.getChildren().clear();
@@ -392,7 +391,7 @@ public class Chat_App_Controller {
                         vBox_Suggest_Friend.getChildren().add(new Label("Không có đề xuất kết bạn mới."));
                         return;
                     }
-                    for (ChatSocketClient.UserSummary u : users) {
+                    for (ChatRmiClient.UserSummary u : users) {
                         vBox_Suggest_Friend.getChildren().add(createAddFriendRow(u.id(), u.name(), u.avatarUrl()));
                     }
                 });
@@ -404,10 +403,10 @@ public class Chat_App_Controller {
             }
 
             @Override
-            public void onFriendRequests(List<ChatSocketClient.UserSummary> requests) {
+            public void onFriendRequests(List<ChatRmiClient.UserSummary> requests) {
                 Platform.runLater(() -> {
                     vBox_Accept_Friend.getChildren().clear();
-                    for (ChatSocketClient.UserSummary r : requests) {
+                    for (ChatRmiClient.UserSummary r : requests) {
                         vBox_Accept_Friend.getChildren().add(createFriendRequestRow(r.id(), r.name(), r.avatarUrl()));
                     }
                 });
@@ -423,14 +422,14 @@ public class Chat_App_Controller {
             }
 
             @Override
-            public void onMessageHistory(String partnerId, List<ChatSocketClient.HistoryMessage> messages, boolean error) {
+            public void onMessageHistory(String partnerId, List<ChatRmiClient.HistoryMessage> messages, boolean error) {
                 if (!error) {
                     Platform.runLater(() -> {
                         if (Boolean.TRUE.equals(tongRiengTu) || !partnerId.equals(SelectId)) {
                             return;
                         }
                         chat_List.getChildren().clear();
-                        for (ChatSocketClient.HistoryMessage m : messages) {
+                        for (ChatRmiClient.HistoryMessage m : messages) {
                             boolean isSender = m.senderId().equals(idUser);
                             switch (m.msgType()) {
                                 case Protocol.MESSAGE -> messageRenderer.displayText(new String(m.content(), StandardCharsets.UTF_8), isSender, false);
@@ -512,9 +511,9 @@ public class Chat_App_Controller {
         };
     }
 
-    private List<Xu_Ly_SK.CommentItem> mapComments(List<ChatSocketClient.CommentPayload> payloads) {
+    private List<Xu_Ly_SK.CommentItem> mapComments(List<ChatRmiClient.CommentPayload> payloads) {
         List<Xu_Ly_SK.CommentItem> comments = new ArrayList<>();
-        for (ChatSocketClient.CommentPayload c : payloads) {
+        for (ChatRmiClient.CommentPayload c : payloads) {
             comments.add(new Xu_Ly_SK.CommentItem(c.id(), "", c.username(), c.avatarUrl(), c.content(), c.createdAt()));
         }
         return comments;
@@ -937,7 +936,8 @@ public class Chat_App_Controller {
                 if (!finalImageRef.isEmpty() && !ImageCache.isServerMediaId(finalImageRef)) {
                     File localImg = new File(finalImageRef);
                     if (localImg.exists() && localImg.isFile()) {
-                        MediaClient.UploadResult up = new MediaClient().uploadImage(idUser, localImg);
+                        RmiMediaClient.UploadResult up = new RmiMediaClient().uploadImage(
+                                UserSession.getInstance().getSessionToken(), localImg);
                         if (!up.ok()) {
                             Platform.runLater(() -> ChatMessageRenderer.showFxAlert(Alert.AlertType.ERROR, up.message()));
                             return;

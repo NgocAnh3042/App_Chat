@@ -82,7 +82,7 @@ Write-Host 'Running jpackage (--type app-image)...'
     --input $InputDir `
     --main-jar client-1.0-SNAPSHOT.jar `
     --main-class com.example.social_network_application.Login.Application.Main_Application `
-    --add-modules 'java.base,java.desktop,java.logging,java.scripting,java.xml,jdk.unsupported,jdk.charsets' `
+    --add-modules 'java.base,java.desktop,java.logging,java.rmi,java.scripting,java.xml,jdk.unsupported,jdk.charsets' `
     --java-options '--module-path' `
     --java-options '$APPDIR/fxmods' `
     --java-options '--add-modules' `

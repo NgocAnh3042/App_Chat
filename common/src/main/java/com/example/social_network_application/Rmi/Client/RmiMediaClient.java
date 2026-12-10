@@ -1,21 +1,23 @@
-package com.example.social_network_application.Client.Network;
+package com.example.social_network_application.Rmi.Client;
 
 import com.example.social_network_application.Client.Config.ServerConfig;
+import com.example.social_network_application.Rmi.Api.MediaService;
+import com.example.social_network_application.Rmi.Dto.MediaDownloadResponseDto;
+import com.example.social_network_application.Rmi.Dto.MediaUploadResponseDto;
+import com.example.social_network_application.Rmi.Security.TimeoutRMIClientSocketFactory;
 import com.example.social_network_application.Util.Constants;
 import com.example.social_network_application.Util.Protocol;
 
-import java.io.DataInputStream;
-import java.io.DataOutputStream;
 import java.io.File;
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.Socket;
 import java.nio.file.Files;
+import java.rmi.registry.LocateRegistry;
+import java.rmi.registry.Registry;
 
 /**
- * Client tải lên và tải xuống ảnh từ Server qua TCP socket ngắn (Protocol.MEDIA_PREFIX).
+ * Client tải lên và tải xuống ảnh từ Server qua Java RMI.
  */
-public class MediaClient {
+public class RmiMediaClient {
 
     public static final String CONNECTION_ERROR_MESSAGE =
             "Không thể kết nối tới server! Hãy chắc chắn Server đang chạy.";
@@ -27,14 +29,14 @@ public class MediaClient {
     private final String explicitHost;
     private final Integer explicitPort;
 
-    public MediaClient() {
+    public RmiMediaClient() {
         this.explicitHost = null;
         this.explicitPort = null;
     }
 
-    public MediaClient(String host, int port) {
+    public RmiMediaClient(String host, int rmiPort) {
         this.explicitHost = host;
-        this.explicitPort = port;
+        this.explicitPort = rmiPort;
     }
 
     private String resolveHost() {
@@ -42,10 +44,18 @@ public class MediaClient {
     }
 
     private int resolvePort() {
-        return explicitPort != null ? explicitPort : ServerConfig.getPort();
+        return explicitPort != null ? explicitPort : ServerConfig.getRmiPort();
     }
 
-    public UploadResult uploadImage(String userId, File file) {
+    private MediaService lookupService(String host, int port) throws Exception {
+        TimeoutRMIClientSocketFactory csf = new TimeoutRMIClientSocketFactory(
+                Constants.RMI_CONNECT_TIMEOUT_MS, Constants.RMI_READ_TIMEOUT_MS
+        );
+        Registry registry = LocateRegistry.getRegistry(host, port, csf);
+        return (MediaService) registry.lookup(Constants.RMI_MEDIA_SERVICE);
+    }
+
+    public UploadResult uploadImage(String sessionToken, File file) {
         if (file == null || !file.isFile()) {
             return new UploadResult(false, false, Protocol.MEDIA_INVALID_TYPE, "Không tìm thấy tệp ảnh hợp lệ.", "");
         }
@@ -55,13 +65,13 @@ public class MediaClient {
         }
         try {
             byte[] bytes = Files.readAllBytes(file.toPath());
-            return uploadImageBytes(userId, file.getName(), bytes);
+            return uploadImageBytes(sessionToken, file.getName(), bytes);
         } catch (IOException e) {
             return new UploadResult(false, false, Protocol.MEDIA_ERROR, "Không thể đọc tệp ảnh.", "");
         }
     }
 
-    public UploadResult uploadImageBytes(String userId, String fileName, byte[] data) {
+    public UploadResult uploadImageBytes(String sessionToken, String fileName, byte[] data) {
         if (data == null || data.length == 0) {
             return new UploadResult(false, false, Protocol.MEDIA_INVALID_TYPE, "Tệp ảnh không hợp lệ.", "");
         }
@@ -71,27 +81,12 @@ public class MediaClient {
         }
         String host = resolveHost();
         int port = resolvePort();
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), Constants.MEDIA_CONNECT_TIMEOUT_MS);
-            socket.setSoTimeout(Constants.MEDIA_READ_TIMEOUT_MS);
-            DataOutputStream out = new DataOutputStream(socket.getOutputStream());
-            DataInputStream in = new DataInputStream(socket.getInputStream());
-
-            out.writeUTF(Protocol.MEDIA_PREFIX);
-            out.writeUTF(Protocol.MEDIA_UPLOAD);
-            out.writeUTF(safeStr(userId));
-            out.writeUTF(safeStr(fileName));
-            out.writeLong(data.length);
-            out.write(data);
-            out.flush();
-
-            boolean ok = in.readBoolean();
-            String code = in.readUTF();
-            String message = in.readUTF();
-            String mediaId = ok ? in.readUTF() : "";
-            return new UploadResult(ok, false, code, message, mediaId);
-        } catch (IOException e) {
-            System.err.println("[MEDIA CLIENT] Lỗi upload ảnh tới " + host + ":" + port + " (" + e.getMessage() + ")");
+        try {
+            MediaService service = lookupService(host, port);
+            MediaUploadResponseDto dto = service.upload(safeStr(sessionToken), safeStr(fileName), data);
+            return new UploadResult(dto.ok(), false, dto.code(), dto.message(), dto.mediaId());
+        } catch (Exception e) {
+            System.err.println("[RMI MEDIA CLIENT] Lỗi upload ảnh tới " + host + ":" + port + " (" + e.getMessage() + ")");
             return new UploadResult(false, true, Protocol.MEDIA_ERROR, CONNECTION_ERROR_MESSAGE, "");
         }
     }
@@ -102,32 +97,19 @@ public class MediaClient {
         }
         String host = resolveHost();
         int port = resolvePort();
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(host, port), Constants.MEDIA_CONNECT_TIMEOUT_MS);
-            socket.setSoTimeout(Constants.MEDIA_READ_TIMEOUT_MS);
-            DataOutputStream out = new DataOutputStream(socket.getOutputStream());
-            DataInputStream in = new DataInputStream(socket.getInputStream());
-
-            out.writeUTF(Protocol.MEDIA_PREFIX);
-            out.writeUTF(Protocol.MEDIA_DOWNLOAD);
-            out.writeUTF(mediaId.trim());
-            out.flush();
-
-            boolean ok = in.readBoolean();
-            String code = in.readUTF();
-            String message = in.readUTF();
-            if (!ok) {
-                return new DownloadResult(false, false, code, message, null);
+        try {
+            MediaService service = lookupService(host, port);
+            MediaDownloadResponseDto dto = service.download(mediaId.trim());
+            if (!dto.ok()) {
+                return new DownloadResult(false, false, dto.code(), dto.message(), null);
             }
-            long size = in.readLong();
-            if (size <= 0 || size > Constants.MAX_MEDIA_IMAGE_SIZE) {
+            byte[] data = dto.data();
+            if (data == null || data.length == 0 || data.length > Constants.MAX_MEDIA_IMAGE_SIZE) {
                 return new DownloadResult(false, false, Protocol.MEDIA_TOO_LARGE, "Kích thước ảnh trả về không hợp lệ.", null);
             }
-            byte[] data = new byte[(int) size];
-            in.readFully(data);
-            return new DownloadResult(true, false, code, message, data);
-        } catch (IOException e) {
-            System.err.println("[MEDIA CLIENT] Lỗi download ảnh từ " + host + ":" + port + " (" + e.getMessage() + ")");
+            return new DownloadResult(true, false, dto.code(), dto.message(), data);
+        } catch (Exception e) {
+            System.err.println("[RMI MEDIA CLIENT] Lỗi download ảnh từ " + host + ":" + port + " (" + e.getMessage() + ")");
             return new DownloadResult(false, true, Protocol.MEDIA_ERROR, CONNECTION_ERROR_MESSAGE, null);
         }
     }

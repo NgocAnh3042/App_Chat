@@ -1,8 +1,8 @@
 package com.example.social_network_application.Client.Service;
 
 import com.example.social_network_application.Client.Config.ServerConfig;
-import com.example.social_network_application.Client.Network.MediaClient;
-import com.example.social_network_application.Client.Network.MediaClient.DownloadResult;
+import com.example.social_network_application.Rmi.Client.RmiMediaClient;
+import com.example.social_network_application.Rmi.Client.RmiMediaClient.DownloadResult;
 import javafx.application.Platform;
 import javafx.scene.image.Image;
 
@@ -130,7 +130,7 @@ public final class ImageCache {
     private static void fetchAndNotify(String mediaId) {
         Image loadedImage = null;
         try {
-            DownloadResult res = new MediaClient().downloadImage(mediaId);
+            DownloadResult res = new RmiMediaClient().downloadImage(mediaId);
             if (res.ok() && res.data() != null && res.data().length > 0) {
                 writeToDiskCache(mediaId, res.data());
                 Image candidate = new Image(new ByteArrayInputStream(res.data()));

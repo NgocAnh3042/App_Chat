@@ -32,4 +32,17 @@ public class Constants {
     public static final int MAX_CONCURRENT_MEDIA_REQUESTS = 16;
     public static final int MEDIA_UPLOAD_RATE_LIMIT_PER_MIN = 30;
     public static final int MEDIA_DOWNLOAD_RATE_LIMIT_PER_MIN = 180;
+
+    // Cấu hình Java RMI
+    public static final int RMI_REGISTRY_PORT = 1099;
+    public static final int RMI_EXPORT_PORT = 1100;
+    public static final int RMI_CLIENT_CALLBACK_PORT = 0;
+    public static final int RMI_CONNECT_TIMEOUT_MS = 5_000;
+    public static final int RMI_READ_TIMEOUT_MS = 15_000;
+    public static final int RMI_AUTH_MAIL_TIMEOUT_MS = 25_000;
+    public static final long RMI_HEARTBEAT_INTERVAL_MS = 20_000L;
+    public static final long RMI_SESSION_STALE_MS = 65_000L;
+    public static final String RMI_AUTH_SERVICE = "WaveTalkAuthService";
+    public static final String RMI_MEDIA_SERVICE = "WaveTalkMediaService";
+    public static final String RMI_CHAT_SERVICE = "WaveTalkChatService";
 }
