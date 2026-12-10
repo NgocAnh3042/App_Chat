@@ -1,8 +1,9 @@
 package com.example.social_network_application.Client.UI;
 
 import com.example.social_network_application.Client.Controller.Chat_App_Controller;
-import com.example.social_network_application.Client.Network.MediaClient;
-import com.example.social_network_application.Client.Network.MediaClient.UploadResult;
+import com.example.social_network_application.Client.Model.UserSession;
+import com.example.social_network_application.Rmi.Client.RmiMediaClient;
+import com.example.social_network_application.Rmi.Client.RmiMediaClient.UploadResult;
 import com.example.social_network_application.Util.Constants;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -112,7 +113,8 @@ public class PostComposerFactory {
             Thread postThread = new Thread(() -> {
                 String mediaRef = "";
                 if (fileToUpload != null) {
-                    UploadResult up = new MediaClient().uploadImage(id, fileToUpload);
+                    UploadResult up = new RmiMediaClient().uploadImage(
+                            UserSession.getInstance().getSessionToken(), fileToUpload);
                     if (!up.ok()) {
                         Platform.runLater(() -> {
                             postBtn.setDisable(false);

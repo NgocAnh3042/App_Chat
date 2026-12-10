@@ -3,7 +3,7 @@ package com.example.social_network_application.Client.Controller;
 import com.example.social_network_application.Client.Config.ServerConfig;
 import com.example.social_network_application.Client.Model.UserSession;
 import com.example.social_network_application.Client.Network.ChatSocketClient;
-import com.example.social_network_application.Client.Network.MediaClient;
+import com.example.social_network_application.Rmi.Client.RmiMediaClient;
 import com.example.social_network_application.Client.Service.ImageCache;
 import com.example.social_network_application.Client.Service.VoiceRecorderService;
 import com.example.social_network_application.Client.UI.ChatMessageRenderer;
@@ -937,7 +937,8 @@ public class Chat_App_Controller {
                 if (!finalImageRef.isEmpty() && !ImageCache.isServerMediaId(finalImageRef)) {
                     File localImg = new File(finalImageRef);
                     if (localImg.exists() && localImg.isFile()) {
-                        MediaClient.UploadResult up = new MediaClient().uploadImage(idUser, localImg);
+                        RmiMediaClient.UploadResult up = new RmiMediaClient().uploadImage(
+                                UserSession.getInstance().getSessionToken(), localImg);
                         if (!up.ok()) {
                             Platform.runLater(() -> ChatMessageRenderer.showFxAlert(Alert.AlertType.ERROR, up.message()));
                             return;
