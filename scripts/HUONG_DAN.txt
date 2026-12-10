@@ -27,8 +27,11 @@ HUONG DAN CAI DAT VA SU DUNG WAVETALK CLIENT (WINDOWS - JAVA RMI)
   -> Neu bam Cancel, ban van gui tin len duoc nhung se KHONG nhan duoc tin nhan / binh luan realtime tu Server.
   -> Neu can mo theo cong co dinh, them dong client.callback.port=1101 vao client.properties va mo Inbound TCP 1101.
 - Luu y neu tao Shortcut ra Desktop:
-  Chuot phai shortcut -> Properties -> kiem tra o "Start in" (Thu muc bat dau) phai tro dung ve thu muc WaveTalk-Client
-  (vi du: D:\WaveTalk-Client), neu khong app se khong doc duoc file client.properties canh WaveTalk.exe.
+  WaveTalk.exe tim file client.properties theo thu tu:
+    1) Tham so -Dwavetalk.client.config=<duong_dan>
+    2) Thu muc dang chay (CWD)
+    3) Thu muc chua jar / thu muc goc WaveTalk-Client canh WaveTalk.exe
+  Tuy nhien van nen kiem tra Chuot phai shortcut -> Properties -> o "Start in" (Thu muc bat dau) tro dung ve thu muc WaveTalk-Client (vi du: D:\WaveTalk-Client).
 
 4. XU LY CANH BAO WINDOWS DEFENDER SMARTSCREEN
 - Lan dau chay, Windows co the hien thong bao "Windows protected your PC" vi ung dung chua ky so:
@@ -47,7 +50,7 @@ Neu ung dung bao "Khong the ket noi toi server!":
   Ca hai phai bao TcpTestSucceeded : True.
 
 6. CACH CAU HINH DU PHONG QUA app\WaveTalk.cfg
-Trong truong hop ban chay tu shortcut bi sai thu muc bat dau ("Start in") hoac muon co dinh IP Server bat ke chay tu dau:
+Trong truong hop muon co dinh IP Server bat ke chay tu dau hoac ghi de file client.properties (cac tham so -Dwavetalk.* trong file nay co uu tien cao nhat):
 - Mo file app\WaveTalk.cfg bang Notepad.
 - Duoi muc [JavaOptions], them 2 dong sau (thay 192.168.1.10 bang IP may Server):
     java-options=-Dwavetalk.host=192.168.1.10

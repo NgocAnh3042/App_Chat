@@ -15,6 +15,7 @@ import com.example.social_network_application.Server.Service.OtpService;
 import com.example.social_network_application.Util.Constants;
 
 import java.io.ObjectInputFilter;
+import java.nio.file.Path;
 import java.rmi.Remote;
 import java.rmi.RemoteException;
 import java.rmi.registry.LocateRegistry;
@@ -104,6 +105,20 @@ public class RmiServer {
     }
 
     public void start() throws RemoteException {
+        Path cwd = RmiServerConfig.getCurrentWorkingDirectory();
+        Path configFile = RmiServerConfig.resolveServerConfigFile();
+        System.out.println("[RMI SERVER] CWD = " + cwd);
+        if (configFile != null) {
+            System.out.println("[RMI SERVER] server.properties = " + configFile);
+            Path configDir = configFile.getParent();
+            if (configDir != null && !cwd.equals(configDir)) {
+                System.out.println("[RMI SERVER] Cảnh báo: CWD khác thư mục chứa server.properties (đang dùng cấu hình tại "
+                        + configDir + ")");
+            }
+        } else {
+            System.out.println("[RMI SERVER] server.properties = không tìm thấy, dùng mặc định");
+        }
+
         if (explicitHostname != null && !explicitHostname.isBlank()) {
             System.setProperty("java.rmi.server.hostname", explicitHostname.trim());
             System.out.println("[RMI SERVER] java.rmi.server.hostname = " + explicitHostname.trim() + " (explicit)");
@@ -147,7 +162,13 @@ public class RmiServer {
             );
             registry.rebind(Constants.RMI_MEDIA_SERVICE, stub);
             if (mediaServiceImpl instanceof MediaServiceImpl impl) {
-                System.out.println("[RMI MEDIA] uploads dir = " + impl.getUploadDir());
+                Path selectedUploadDir = impl.getUploadDir();
+                System.out.println("[RMI MEDIA] uploads dir = " + selectedUploadDir);
+                for (MediaStorageService.StrayUploadWarning stray
+                        : MediaStorageService.findStrayUploadDirs(selectedUploadDir, cwd)) {
+                    System.out.println("[RMI MEDIA] Cảnh báo: phát hiện " + stray.mediaFileCount()
+                            + " ảnh cũ nằm ngoài uploads dir hiện tại ở: " + stray.directory());
+                }
             }
         }
         if (chatServiceImpl != null) {
