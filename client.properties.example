@@ -1,5 +1,11 @@
 # Sao chep file nay thanh client.properties (cung thu muc chay ung dung) de cau hinh dia chi Server LAN
 host=localhost
+rmi.port=1099
 port=1234
+# Cong callback phia Client (0 = tu chon cong trong; dat co dinh vi du 1101 neu can mo port firewall theo so cong)
+# client.callback.port=0
+# Ghi de IP callback cua may Client neu may co nhieu card mang ao (VMware/WSL/VPN)
+# client.hostname=192.168.1.20
 # Thu muc cache anh cuc bo (tuy chon, mac dinh la ~/.wavetalk/cache)
 # cache.dir=C:/Users/TEN_USER/.wavetalk/cache
+

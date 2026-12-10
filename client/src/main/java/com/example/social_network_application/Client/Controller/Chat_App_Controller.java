@@ -3,6 +3,7 @@ package com.example.social_network_application.Client.Controller;
 import com.example.social_network_application.Client.Config.ServerConfig;
 import com.example.social_network_application.Client.Model.UserSession;
 import com.example.social_network_application.Client.Network.ChatSocketClient;
+import com.example.social_network_application.Rmi.Client.ChatRmiClient;
 import com.example.social_network_application.Rmi.Client.RmiMediaClient;
 import com.example.social_network_application.Client.Service.ImageCache;
 import com.example.social_network_application.Client.Service.VoiceRecorderService;
@@ -105,7 +106,7 @@ public class Chat_App_Controller {
     private String nameUser;
     private String idUser;
     private String urlAvatar;
-    private ChatSocketClient socketClient;
+    private ChatRmiClient socketClient;
 
     private final Map<String, String> clientMap = new HashMap<>();
     private final Map<String, String> friendAvatarMap = new HashMap<>();
@@ -157,16 +158,15 @@ public class Chat_App_Controller {
             txt_Search_Chat.textProperty().addListener((obs, oldVal, newVal) -> friendListRenderer.filterChatFriendList(newVal));
         }
 
-        socketClient = new ChatSocketClient(createPacketListener());
-        if (!socketClient.connect(ServerConfig.getHost(), ServerConfig.getPort())) {
+        socketClient = new ChatRmiClient(createPacketListener());
+        if (!socketClient.connect(
+                ServerConfig.getHost(),
+                ServerConfig.getRmiPort(),
+                UserSession.getInstance().getSessionToken())) {
+            displayMessage_user_other("Không thể kết nối tới RMI server!", false, true);
             return;
         }
-        try {
-            socketClient.sendInitialHandshake(idUser, nameUser);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-        socketClient.startReceiving();
+        socketClient.sendInitialHandshake();
     }
 
     private void sendCommand(String... parts) throws IOException {

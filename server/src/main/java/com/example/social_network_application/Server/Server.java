@@ -8,6 +8,7 @@ import com.example.social_network_application.Server.Controller.PostController;
 import com.example.social_network_application.Server.Handler.ClientSessionHandler;
 import com.example.social_network_application.Server.Model.Client;
 import com.example.social_network_application.Server.Repository.AuthRepository;
+import com.example.social_network_application.Server.Rmi.RmiServer;
 import com.example.social_network_application.Server.Service.AuthRateLimiter;
 import com.example.social_network_application.Server.Service.MailService;
 import com.example.social_network_application.Server.Service.MediaStorageService;
@@ -117,6 +118,8 @@ public class Server {
     }
 
     public static void main(String[] args) throws IOException {
-        new Server().start();
+        RmiServer rmiServer = RmiServer.createDefault();
+        Runtime.getRuntime().addShutdownHook(new Thread(rmiServer::stop, "rmi-server-shutdown"));
+        rmiServer.start();
     }
 }

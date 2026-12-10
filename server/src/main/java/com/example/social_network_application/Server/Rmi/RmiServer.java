@@ -7,6 +7,11 @@ import com.example.social_network_application.Rmi.Security.RmiNetworkUtil;
 import com.example.social_network_application.Rmi.Security.RmiNetworkUtil.HostResolution;
 import com.example.social_network_application.Rmi.Security.RmiSerialFilter;
 import com.example.social_network_application.Rmi.Security.TimeoutRMIClientSocketFactory;
+import com.example.social_network_application.Server.Repository.AuthRepository;
+import com.example.social_network_application.Server.Service.AuthRateLimiter;
+import com.example.social_network_application.Server.Service.MailService;
+import com.example.social_network_application.Server.Service.MediaStorageService;
+import com.example.social_network_application.Server.Service.OtpService;
 import com.example.social_network_application.Util.Constants;
 
 import java.io.ObjectInputFilter;
@@ -40,6 +45,30 @@ public class RmiServer {
 
     public RmiServer() {
         this(RmiServerConfig.getRegistryPort(), RmiServerConfig.getExportPort(), null, new SessionRegistry());
+    }
+
+    public static RmiServer createDefault() {
+        SessionRegistry registry = new SessionRegistry();
+        AuthRepository authRepo = new AuthRepository();
+        MediaStorageService storage = new MediaStorageService();
+        RmiServer server = new RmiServer(
+                RmiServerConfig.getRegistryPort(),
+                RmiServerConfig.getExportPort(),
+                null,
+                registry
+        );
+        server.setAuthService(new AuthServiceImpl(
+                authRepo,
+                new OtpService(),
+                MailService.defaultSmtp(),
+                new AuthRateLimiter(),
+                storage,
+                registry
+        ));
+        server.setMediaService(new MediaServiceImpl(storage, registry));
+        ChatServiceImpl chatService = new ChatServiceImpl(registry);
+        server.setChatService(chatService, chatService::shutdown);
+        return server;
     }
 
     public RmiServer(int registryPort, int exportPort, String explicitHostname, SessionRegistry sessionRegistry) {
@@ -94,12 +123,15 @@ public class RmiServer {
         TrackingRMIServerSocketFactory serviceSsf = configuredExportPort == 0
                 ? new TrackingRMIServerSocketFactory()
                 : null;
+        TimeoutRMIClientSocketFactory serviceCsf = new TimeoutRMIClientSocketFactory(
+                Constants.RMI_CONNECT_TIMEOUT_MS, Constants.RMI_AUTH_MAIL_TIMEOUT_MS
+        );
 
         if (authServiceImpl != null) {
             Remote stub = exportWithFilter(
                     authServiceImpl,
                     configuredExportPort,
-                    new TimeoutRMIClientSocketFactory(Constants.RMI_CONNECT_TIMEOUT_MS, Constants.RMI_AUTH_MAIL_TIMEOUT_MS),
+                    serviceCsf,
                     serviceSsf,
                     RmiSerialFilter.authFilter()
             );
@@ -109,7 +141,7 @@ public class RmiServer {
             Remote stub = exportWithFilter(
                     mediaServiceImpl,
                     configuredExportPort,
-                    new TimeoutRMIClientSocketFactory(Constants.RMI_CONNECT_TIMEOUT_MS, Constants.RMI_READ_TIMEOUT_MS),
+                    serviceCsf,
                     serviceSsf,
                     RmiSerialFilter.mediaFilter()
             );
@@ -119,7 +151,7 @@ public class RmiServer {
             Remote stub = exportWithFilter(
                     chatServiceImpl,
                     configuredExportPort,
-                    new TimeoutRMIClientSocketFactory(Constants.RMI_CONNECT_TIMEOUT_MS, Constants.RMI_READ_TIMEOUT_MS),
+                    serviceCsf,
                     serviceSsf,
                     RmiSerialFilter.chatFilter()
             );

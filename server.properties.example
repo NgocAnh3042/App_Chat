@@ -1,0 +1,7 @@
+# Sao chep file nay thanh server.properties (dat tai thu muc chay Server) neu can tuy chinh
+rmi.registry.port=1099
+rmi.export.port=1100
+# Ghi de IP LAN ma Server quang ba trong RMI stub (bo trong de Server tu chon IPv4 LAN)
+# rmi.hostname=192.168.1.10
+# Thu muc luu anh bai viet va avatar (mac dinh la uploads)
+# uploads.dir=uploads

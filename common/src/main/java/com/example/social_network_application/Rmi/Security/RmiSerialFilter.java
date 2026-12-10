@@ -65,12 +65,14 @@ public final class RmiSerialFilter {
                 return ObjectInputFilter.Status.UNDECIDED;
             }
             if (clazz.isArray()) {
+                long len = info.arrayLength();
                 if (clazz == byte[].class) {
-                    long len = info.arrayLength();
-                    if (len < 0) {
-                        return ObjectInputFilter.Status.ALLOWED;
-                    }
-                    return len <= maxByteArrayLength
+                    return (len < 0 || len <= maxByteArrayLength)
+                            ? ObjectInputFilter.Status.ALLOWED
+                            : ObjectInputFilter.Status.REJECTED;
+                }
+                if (clazz == Object[].class) {
+                    return (len < 0 || len <= MAX_REFS)
                             ? ObjectInputFilter.Status.ALLOWED
                             : ObjectInputFilter.Status.REJECTED;
                 }
