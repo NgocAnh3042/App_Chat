@@ -11,7 +11,6 @@ module com.example.social_network_application {
     exports com.example.social_network_application.Client.Main;
     exports com.example.social_network_application.Server;
     exports com.example.social_network_application.Login.Application; // THÊM DÒNG NÀY
-    exports com.example.social_network_application;
 
     // Mở gói Controller cho FXML
     opens com.example.social_network_application.Login.Controller to javafx.fxml;
