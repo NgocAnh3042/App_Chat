@@ -1,7 +1,6 @@
 package com.example.social_network_application.Rmi.Client;
 
 import com.example.social_network_application.Client.Config.ServerConfig;
-import com.example.social_network_application.Login.Network.AuthClient.UserInfo;
 import com.example.social_network_application.Rmi.Api.AuthService;
 import com.example.social_network_application.Rmi.Dto.AuthResponseDto;
 import com.example.social_network_application.Rmi.Dto.UserInfoDto;
@@ -20,6 +19,8 @@ public class RmiAuthClient {
 
     public static final String CONNECTION_ERROR_MESSAGE =
             "Không thể kết nối tới server! Hãy chắc chắn Server đang chạy.";
+
+    public record UserInfo(String id, String username, String email, String avatarUrl) {}
 
     public record AuthResult(
             boolean ok,

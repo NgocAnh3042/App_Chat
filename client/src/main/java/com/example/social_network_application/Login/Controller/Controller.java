@@ -2,9 +2,9 @@ package com.example.social_network_application.Login.Controller;
 
 import com.example.social_network_application.Client.Controller.Chat_App_Controller;
 import com.example.social_network_application.Client.Model.UserSession;
-import com.example.social_network_application.Login.Network.AuthClient.UserInfo;
 import com.example.social_network_application.Rmi.Client.RmiAuthClient;
 import com.example.social_network_application.Rmi.Client.RmiAuthClient.AuthResult;
+import com.example.social_network_application.Rmi.Client.RmiAuthClient.UserInfo;
 import com.example.social_network_application.Login.Service.PasswordValidator;
 import com.example.social_network_application.Util.Constants;
 import com.example.social_network_application.Util.Protocol;

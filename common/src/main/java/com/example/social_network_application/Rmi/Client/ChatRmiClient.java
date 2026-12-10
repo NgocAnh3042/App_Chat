@@ -1,13 +1,6 @@
 package com.example.social_network_application.Rmi.Client;
 
 import com.example.social_network_application.Client.Config.ServerConfig;
-import com.example.social_network_application.Client.Network.ChatSocketClient;
-import com.example.social_network_application.Client.Network.ChatSocketClient.CommentPayload;
-import com.example.social_network_application.Client.Network.ChatSocketClient.FriendEntry;
-import com.example.social_network_application.Client.Network.ChatSocketClient.HistoryMessage;
-import com.example.social_network_application.Client.Network.ChatSocketClient.PacketListener;
-import com.example.social_network_application.Client.Network.ChatSocketClient.PostPayload;
-import com.example.social_network_application.Client.Network.ChatSocketClient.UserSummary;
 import com.example.social_network_application.Rmi.Api.ChatService;
 import com.example.social_network_application.Rmi.Api.ClientCallback;
 import com.example.social_network_application.Rmi.Dto.CommentDto;
@@ -36,9 +29,54 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Client giao tiếp Chat, Bài viết, Bạn bè và Callback realtime qua Java RMI.
- * Tương thích hợp đồng ChatSocketClient.PacketListener hiện tại.
  */
 public class ChatRmiClient {
+
+    public record CommentPayload(String id, String username, String avatarUrl, String content, String createdAt) {}
+
+    public record PostPayload(
+            String postId,
+            String authorId,
+            String username,
+            String avatarUrl,
+            String content,
+            String picture,
+            String createdAt,
+            List<CommentPayload> comments) {}
+
+    public record FriendEntry(String id, String name, String avatarUrl, boolean online) {}
+
+    public record UserSummary(String id, String name, String avatarUrl) {}
+
+    public record HistoryMessage(String senderId, String msgType, byte[] content, String fileName) {}
+
+    public interface PacketListener {
+        void onFeedPosts(List<PostPayload> posts);
+        void onProfilePosts(List<PostPayload> posts);
+        void onPostEdited(String postId, String newContent, String newImageUrl);
+        void onPostDeleted(String postId);
+        void onNewComment(String postId, String commentId, String userId, String username, String avatarUrl, String content, String createdAt);
+        void onFriendList(List<FriendEntry> friends);
+        void onFriendStatus(String friendId, boolean isOnline);
+        void onFriendAccepted(String friendId, String friendName);
+        void onFriendRemoved(String friendId, String friendName);
+        void onSearchResults(List<UserSummary> users);
+        void onSuggestedFriends(List<UserSummary> users);
+        void onNewFriendRequest(String requesterId, String requesterName, String requesterAvatar);
+        void onFriendRequests(List<UserSummary> requests);
+        void onPrivateText(String senderId, String senderName, String msg);
+        void onMessageHistory(String partnerId, List<HistoryMessage> messages, boolean error);
+        void onPrivateImage(String senderId, String senderName, String imageName, byte[] imageData);
+        void onPublicImage(String senderName, String imageName, byte[] imageData);
+        void onPrivateFile(String senderId, String senderName, String fileName, byte[] fileData);
+        void onPublicFile(String senderName, String fileName, byte[] fileData);
+        void onPrivateVoice(String senderId, String senderName, String voiceName, byte[] voiceData);
+        void onPublicVoice(String senderName, String voiceName, byte[] voiceData);
+        void onPublicText(String senderId, String content);
+        void onPublicEmoji(String senderName, String emoji);
+        void onServerError(String errMsg);
+        void onConnectionLost();
+    }
 
     private final PacketListener listener;
     private ChatService chatService;

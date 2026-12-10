@@ -1,15 +1,14 @@
 package com.example.social_network_application;
 
-import com.example.social_network_application.Client.Network.ChatSocketClient;
-import com.example.social_network_application.Client.Network.ChatSocketClient.FriendEntry;
-import com.example.social_network_application.Client.Network.ChatSocketClient.HistoryMessage;
-import com.example.social_network_application.Client.Network.ChatSocketClient.PacketListener;
-import com.example.social_network_application.Client.Network.ChatSocketClient.PostPayload;
-import com.example.social_network_application.Client.Network.ChatSocketClient.UserSummary;
 import com.example.social_network_application.Database.DataBaseConnection;
 import com.example.social_network_application.Rmi.Api.ChatService;
 import com.example.social_network_application.Rmi.Api.ClientCallback;
 import com.example.social_network_application.Rmi.Client.ChatRmiClient;
+import com.example.social_network_application.Rmi.Client.ChatRmiClient.FriendEntry;
+import com.example.social_network_application.Rmi.Client.ChatRmiClient.HistoryMessage;
+import com.example.social_network_application.Rmi.Client.ChatRmiClient.PacketListener;
+import com.example.social_network_application.Rmi.Client.ChatRmiClient.PostPayload;
+import com.example.social_network_application.Rmi.Client.ChatRmiClient.UserSummary;
 import com.example.social_network_application.Rmi.Client.RmiAuthClient;
 import com.example.social_network_application.Rmi.Client.RmiAuthClient.AuthResult;
 import com.example.social_network_application.Rmi.Dto.CommentDto;
