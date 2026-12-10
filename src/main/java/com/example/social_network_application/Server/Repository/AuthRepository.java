@@ -23,6 +23,20 @@ public class AuthRepository {
         }
     }
 
+    public boolean existsById(String userId) throws SQLException {
+        if (userId == null || userId.trim().isEmpty()) {
+            return false;
+        }
+        String sql = "SELECT 1 FROM users WHERE id = ?";
+        try (Connection conn = requireConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, userId.trim());
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        }
+    }
+
     public boolean insertUser(String username, String hashedPassword, String email, String avatarUrl) throws SQLException {
         String sql = "INSERT INTO users (username, password, email, avatar_url) VALUES (?, ?, ?, ?)";
         try (Connection conn = requireConnection();

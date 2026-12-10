@@ -1,5 +1,6 @@
 package com.example.social_network_application.Client.UI;
 
+import com.example.social_network_application.Client.Service.ImageCache;
 import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -8,7 +9,6 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
-import java.io.File;
 import java.util.List;
 
 public class ProfilePageFactory {
@@ -27,15 +27,26 @@ public class ProfilePageFactory {
         HBox header = new HBox(15);
         header.getStyleClass().add("HBox");
         ImageView avatar = new ImageView();
-        if (avatarPath != null && !avatarPath.trim().isEmpty()) {
-            try {
-                avatar.setImage(new Image(new File(avatarPath).toURI().toString()));
-            } catch (Exception e) {
-                System.out.println("Không thể load avatar.");
-            }
-        }
         avatar.setFitWidth(100);
         avatar.setFitHeight(100);
+        if (avatarPath != null && !avatarPath.trim().isEmpty()) {
+            String key = avatarPath.trim();
+            avatar.setUserData(key);
+            Image ready = ImageCache.getIfReady(key);
+            if (ready != null) {
+                avatar.setImage(ready);
+            } else if (ImageCache.isServerMediaId(key)) {
+                ImageCache.loadImageAsync(
+                        key,
+                        loaded -> {
+                            if (key.equals(avatar.getUserData())) {
+                                avatar.setImage(loaded);
+                            }
+                        },
+                        null
+                );
+            }
+        }
 
         VBox nameEmailBox = new VBox(5);
         nameEmailBox.getStyleClass().add("Vbox");

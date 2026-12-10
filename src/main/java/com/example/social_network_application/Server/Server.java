@@ -2,6 +2,7 @@ package com.example.social_network_application.Server;
 
 import com.example.social_network_application.Server.Controller.AuthController;
 import com.example.social_network_application.Server.Controller.ClientController;
+import com.example.social_network_application.Server.Controller.MediaController;
 import com.example.social_network_application.Server.Controller.MessageController;
 import com.example.social_network_application.Server.Controller.PostController;
 import com.example.social_network_application.Server.Handler.ClientSessionHandler;
@@ -9,6 +10,7 @@ import com.example.social_network_application.Server.Model.Client;
 import com.example.social_network_application.Server.Repository.AuthRepository;
 import com.example.social_network_application.Server.Service.AuthRateLimiter;
 import com.example.social_network_application.Server.Service.MailService;
+import com.example.social_network_application.Server.Service.MediaStorageService;
 import com.example.social_network_application.Server.Service.OtpService;
 import com.example.social_network_application.Util.Constants;
 
@@ -39,18 +41,31 @@ public class Server {
     }
 
     public Server(int port, MailService mailService) {
-        this(port, new AuthController(
-                new AuthRepository(),
+        this(port, mailService, new MediaStorageService());
+    }
+
+    public Server(int port, MailService mailService, MediaStorageService mediaStorageService) {
+        this.port = port;
+        AuthRepository authRepo = new AuthRepository();
+        MediaStorageService storage = mediaStorageService != null ? mediaStorageService : new MediaStorageService();
+        AuthController authController = new AuthController(
+                authRepo,
                 new OtpService(),
                 mailService != null ? mailService : MailService.defaultSmtp(),
-                new AuthRateLimiter()
-        ));
+                new AuthRateLimiter(),
+                storage
+        );
+        MediaController mediaController = new MediaController(storage, authRepo);
+        this.sessionHandler = new ClientSessionHandler(
+                clientController, messageController, postController, authController, mediaController
+        );
     }
 
     public Server(int port, AuthController authController) {
         this.port = port;
+        MediaController mediaController = new MediaController(new MediaStorageService(), new AuthRepository());
         this.sessionHandler = new ClientSessionHandler(
-                clientController, messageController, postController, authController
+                clientController, messageController, postController, authController, mediaController
         );
     }
 

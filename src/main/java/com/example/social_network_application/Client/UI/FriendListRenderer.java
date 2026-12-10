@@ -1,5 +1,6 @@
 package com.example.social_network_application.Client.UI;
 
+import com.example.social_network_application.Client.Service.ImageCache;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -12,7 +13,6 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -219,25 +219,39 @@ public class FriendListRenderer {
     }
 
     public void applyFriendHeaderAvatar(ImageView imageFriend, String avatarUrl) {
-        if (avatarUrl != null && !avatarUrl.trim().isEmpty()) {
-            File file = new File(avatarUrl);
-            if (file.exists() && file.isFile()) {
-                Image img = new Image(file.toURI().toString());
-                if (!img.isError()) {
-                    imageFriend.setImage(img);
-                    imageFriend.setPreserveRatio(false);
-                    imageFriend.setClip(new Circle(26.5, 26.5, 26.5));
-                } else {
-                    imageFriend.setImage(null);
-                    imageFriend.setClip(null);
-                }
-            } else {
-                imageFriend.setImage(null);
-                imageFriend.setClip(null);
-            }
-        } else {
+        String key = avatarUrl != null ? avatarUrl.trim() : "";
+        imageFriend.setUserData(key);
+        if (key.isEmpty()) {
             imageFriend.setImage(null);
             imageFriend.setClip(null);
+            return;
+        }
+        Image ready = ImageCache.getIfReady(key);
+        if (ready != null) {
+            imageFriend.setImage(ready);
+            imageFriend.setPreserveRatio(false);
+            imageFriend.setClip(new Circle(26.5, 26.5, 26.5));
+            return;
+        }
+        imageFriend.setImage(null);
+        imageFriend.setClip(null);
+        if (ImageCache.isServerMediaId(key)) {
+            ImageCache.loadImageAsync(
+                    key,
+                    loaded -> {
+                        if (key.equals(imageFriend.getUserData())) {
+                            imageFriend.setImage(loaded);
+                            imageFriend.setPreserveRatio(false);
+                            imageFriend.setClip(new Circle(26.5, 26.5, 26.5));
+                        }
+                    },
+                    () -> {
+                        if (key.equals(imageFriend.getUserData())) {
+                            imageFriend.setImage(null);
+                            imageFriend.setClip(null);
+                        }
+                    }
+            );
         }
     }
 }

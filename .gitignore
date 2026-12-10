@@ -40,3 +40,7 @@ build/
 
 # Local client config
 client.properties
+
+# Server media & local config
+uploads/
+server.properties

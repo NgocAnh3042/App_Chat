@@ -1,6 +1,8 @@
 package com.example.social_network_application.Client.UI;
 
 import com.example.social_network_application.Client.Model.UserSession;
+import com.example.social_network_application.Client.Service.ImageCache;
+import com.example.social_network_application.Util.Constants;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
@@ -162,28 +164,49 @@ public class PostCardFactory {
 
     private static void renderImageInHolder(VBox imageHolder, String imageUrl, double fitWidth) {
         imageHolder.getChildren().clear();
-        if (imageUrl != null && !imageUrl.trim().isEmpty()) {
-            try {
-                File imgFile = new File(imageUrl);
-                if (imgFile.exists() && imgFile.isFile()) {
-                    Image postImage = new Image(imgFile.toURI().toString());
-                    if (!postImage.isError()) {
-                        ImageView postImageView = new ImageView(postImage);
-                        postImageView.setFitWidth(fitWidth);
-                        postImageView.setPreserveRatio(true);
-                        postImageView.setSmooth(true);
-                        imageHolder.getChildren().add(postImageView);
-                        imageHolder.setVisible(true);
-                        imageHolder.setManaged(true);
-                        return;
-                    }
-                }
-            } catch (Exception e) {
-                System.out.println("Không thể load ảnh bài viết từ: " + imageUrl);
-            }
+        String key = imageUrl != null ? imageUrl.trim() : "";
+        imageHolder.setUserData(key);
+        if (key.isEmpty()) {
+            imageHolder.setVisible(false);
+            imageHolder.setManaged(false);
+            return;
         }
+
+        Image ready = ImageCache.getIfReady(key);
+        if (ready != null) {
+            showImageInHolder(imageHolder, ready, fitWidth);
+            return;
+        }
+
         imageHolder.setVisible(false);
         imageHolder.setManaged(false);
+        if (ImageCache.isServerMediaId(key)) {
+            ImageCache.loadImageAsync(
+                    key,
+                    loaded -> {
+                        if (key.equals(imageHolder.getUserData())) {
+                            showImageInHolder(imageHolder, loaded, fitWidth);
+                        }
+                    },
+                    () -> {
+                        if (key.equals(imageHolder.getUserData())) {
+                            imageHolder.getChildren().clear();
+                            imageHolder.setVisible(false);
+                            imageHolder.setManaged(false);
+                        }
+                    }
+            );
+        }
+    }
+
+    private static void showImageInHolder(VBox imageHolder, Image postImage, double fitWidth) {
+        ImageView postImageView = new ImageView(postImage);
+        postImageView.setFitWidth(fitWidth);
+        postImageView.setPreserveRatio(true);
+        postImageView.setSmooth(true);
+        imageHolder.getChildren().setAll(postImageView);
+        imageHolder.setVisible(true);
+        imageHolder.setManaged(true);
     }
 
     public static VBox createPostBox(String username, String avatarUrl, String contentText, String timeText, String postImageUrl) {
@@ -374,19 +397,44 @@ public class PostCardFactory {
 
         Runnable refreshPreview = () -> {
             String path = editedImagePath[0];
-            if (path != null && !path.trim().isEmpty()) {
-                File f = new File(path);
-                if (f.exists() && f.isFile()) {
-                    Image img = new Image(f.toURI().toString());
-                    if (!img.isError()) {
-                        previewView.setImage(img);
-                        previewView.setVisible(true);
-                        previewView.setManaged(true);
-                        removeImgBtn.setVisible(true);
-                        removeImgBtn.setManaged(true);
-                        imageStatusLabel.setText("Ảnh hiện tại: " + f.getName());
-                        return;
-                    }
+            String trimmed = path != null ? path.trim() : "";
+            previewView.setUserData(trimmed);
+            if (!trimmed.isEmpty()) {
+                Image ready = ImageCache.getIfReady(trimmed);
+                if (ready != null) {
+                    previewView.setImage(ready);
+                    previewView.setVisible(true);
+                    previewView.setManaged(true);
+                    removeImgBtn.setVisible(true);
+                    removeImgBtn.setManaged(true);
+                    String labelName = ImageCache.isServerMediaId(trimmed) ? trimmed : new File(trimmed).getName();
+                    imageStatusLabel.setText("Ảnh hiện tại: " + labelName);
+                    return;
+                }
+                if (ImageCache.isServerMediaId(trimmed)) {
+                    previewView.setImage(null);
+                    previewView.setVisible(false);
+                    previewView.setManaged(false);
+                    removeImgBtn.setVisible(true);
+                    removeImgBtn.setManaged(true);
+                    imageStatusLabel.setText("Đang tải xem trước ảnh...");
+                    ImageCache.loadImageAsync(
+                            trimmed,
+                            loaded -> {
+                                if (trimmed.equals(previewView.getUserData())) {
+                                    previewView.setImage(loaded);
+                                    previewView.setVisible(true);
+                                    previewView.setManaged(true);
+                                    imageStatusLabel.setText("Ảnh hiện tại: " + trimmed);
+                                }
+                            },
+                            () -> {
+                                if (trimmed.equals(previewView.getUserData())) {
+                                    imageStatusLabel.setText("Không thể tải ảnh: " + trimmed);
+                                }
+                            }
+                    );
+                    return;
                 }
             }
             previewView.setImage(null);
@@ -404,6 +452,12 @@ public class PostCardFactory {
             fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("Image Files", "*.png", "*.jpg", "*.jpeg", "*.gif"));
             File f = fc.showOpenDialog(dialog.getDialogPane().getScene().getWindow());
             if (f != null) {
+                if (f.length() > Constants.MAX_MEDIA_IMAGE_SIZE) {
+                    Alert warn = new Alert(Alert.AlertType.WARNING, "Ảnh quá lớn! Vui lòng chọn ảnh nhỏ hơn 5MB.");
+                    warn.setHeaderText(null);
+                    warn.showAndWait();
+                    return;
+                }
                 editedImagePath[0] = f.getAbsolutePath();
                 refreshPreview.run();
             }

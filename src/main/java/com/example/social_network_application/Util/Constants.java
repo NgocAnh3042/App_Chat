@@ -23,4 +23,13 @@ public class Constants {
     public static final int AUTH_RATE_LIMIT_MAX_FAILURES = 5;
     public static final long AUTH_RATE_LIMIT_WINDOW_MS = 60_000L;
     public static final long AUTH_RATE_LIMIT_BLOCK_MS = 60_000L;
+
+    // Cấu hình media (ảnh avatar & bài viết lưu trên Server)
+    public static final long MAX_MEDIA_IMAGE_SIZE = 5 * 1024 * 1024L; // 5MB
+    public static final int MEDIA_CONNECT_TIMEOUT_MS = 5_000;
+    public static final int MEDIA_READ_TIMEOUT_MS = 15_000;
+    public static final int MEDIA_SERVER_SOCKET_TIMEOUT_MS = 15_000;
+    public static final int MAX_CONCURRENT_MEDIA_REQUESTS = 16;
+    public static final int MEDIA_UPLOAD_RATE_LIMIT_PER_MIN = 30;
+    public static final int MEDIA_DOWNLOAD_RATE_LIMIT_PER_MIN = 180;
 }

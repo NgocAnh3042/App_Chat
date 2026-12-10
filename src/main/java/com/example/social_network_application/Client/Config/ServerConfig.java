@@ -47,6 +47,20 @@ public final class ServerConfig {
         return Constants.PORT;
     }
 
+    public static Path getCacheDir() {
+        String sysDir = System.getProperty("wavetalk.cache.dir");
+        if (sysDir != null && !sysDir.trim().isEmpty()) {
+            return Path.of(sysDir.trim());
+        }
+        Properties props = loadProperties();
+        String propDir = props.getProperty("cache.dir");
+        if (propDir != null && !propDir.trim().isEmpty()) {
+            return Path.of(propDir.trim());
+        }
+        String userHome = System.getProperty("user.home", ".");
+        return Path.of(userHome, ".wavetalk", "cache");
+    }
+
     private static Properties loadProperties() {
         Properties props = new Properties();
         Path path = Path.of(CONFIG_FILE);
