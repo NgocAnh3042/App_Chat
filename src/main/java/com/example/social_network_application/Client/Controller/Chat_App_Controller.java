@@ -3,6 +3,8 @@ package com.example.social_network_application.Client.Controller;
 import com.example.social_network_application.Client.Config.ServerConfig;
 import com.example.social_network_application.Client.Model.UserSession;
 import com.example.social_network_application.Client.Network.ChatSocketClient;
+import com.example.social_network_application.Client.Network.MediaClient;
+import com.example.social_network_application.Client.Service.ImageCache;
 import com.example.social_network_application.Client.Service.VoiceRecorderService;
 import com.example.social_network_application.Client.UI.ChatMessageRenderer;
 import com.example.social_network_application.Client.UI.FriendListRenderer;
@@ -931,7 +933,19 @@ public class Chat_App_Controller {
         }
         new Thread(() -> {
             try {
-                sendCommand(Protocol.EDIT_POST, postId, newContent.trim(), newImageUrl != null ? newImageUrl : "");
+                String finalImageRef = newImageUrl != null ? newImageUrl.trim() : "";
+                if (!finalImageRef.isEmpty() && !ImageCache.isServerMediaId(finalImageRef)) {
+                    File localImg = new File(finalImageRef);
+                    if (localImg.exists() && localImg.isFile()) {
+                        MediaClient.UploadResult up = new MediaClient().uploadImage(idUser, localImg);
+                        if (!up.ok()) {
+                            Platform.runLater(() -> ChatMessageRenderer.showFxAlert(Alert.AlertType.ERROR, up.message()));
+                            return;
+                        }
+                        finalImageRef = up.mediaId();
+                    }
+                }
+                sendCommand(Protocol.EDIT_POST, postId, newContent.trim(), finalImageRef);
             } catch (IOException e) {
                 Platform.runLater(() -> ChatMessageRenderer.showFxAlert(Alert.AlertType.ERROR, "Không thể cập nhật bài viết: " + e.getMessage()));
                 e.printStackTrace();

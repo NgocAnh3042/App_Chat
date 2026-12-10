@@ -101,6 +101,33 @@ public class AuthClient {
         });
     }
 
+    public AuthResult registerWithAvatar(String username, String password, String email, String avatarFileName, byte[] avatarBytes) {
+        if (avatarBytes == null || avatarBytes.length == 0) {
+            return register(username, password, email, "");
+        }
+        if (avatarBytes.length > Constants.MAX_MEDIA_IMAGE_SIZE) {
+            return new AuthResult(false, false, Protocol.MEDIA_TOO_LARGE,
+                    "Ảnh quá lớn! Vui lòng chọn ảnh nhỏ hơn 5MB.", null, safeStr(email), false);
+        }
+        return execute(Constants.MEDIA_READ_TIMEOUT_MS, (in, out) -> {
+            out.writeUTF(Protocol.AUTH_PREFIX);
+            out.writeUTF(Protocol.AUTH_REGISTER_WITH_AVATAR);
+            out.writeUTF(safeStr(username));
+            out.writeUTF(safeStr(password));
+            out.writeUTF(safeStr(email));
+            out.writeUTF(safeStr(avatarFileName));
+            out.writeLong(avatarBytes.length);
+            out.write(avatarBytes);
+            out.flush();
+
+            boolean ok = in.readBoolean();
+            String code = in.readUTF();
+            String message = in.readUTF();
+            UserInfo user = ok ? readUserInfo(in) : null;
+            return new AuthResult(ok, false, code, message, user, user != null ? user.email() : safeStr(email), false);
+        });
+    }
+
     public AuthResult sendOtp(String loginInput) {
         return execute(Constants.AUTH_MAIL_READ_TIMEOUT_MS, (in, out) -> {
             out.writeUTF(Protocol.AUTH_PREFIX);

@@ -6,6 +6,7 @@ import com.example.social_network_application.Login.Network.AuthClient;
 import com.example.social_network_application.Login.Network.AuthClient.AuthResult;
 import com.example.social_network_application.Login.Network.AuthClient.UserInfo;
 import com.example.social_network_application.Login.Service.PasswordValidator;
+import com.example.social_network_application.Util.Constants;
 import com.example.social_network_application.Util.Protocol;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
@@ -26,6 +27,7 @@ import javafx.stage.Stage;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -73,7 +75,7 @@ public class Controller {
     @FXML
     private ImageView image;
 
-    private String urlAvatar;
+    private File selectedAvatarFile;
     private String emaill;
     private final AuthClient authClient = new AuthClient();
 
@@ -283,16 +285,18 @@ public class Controller {
         File file = fileChooser.showOpenDialog(null);
 
         if (file != null) {
-            if (file.length() > 10 * 1024 * 1024) {
-                showAlert(Alert.AlertType.WARNING, "Ảnh quá lớn! Vui lòng chọn ảnh nhỏ hơn 10MB.");
+            if (file.length() > Constants.MAX_MEDIA_IMAGE_SIZE) {
+                showAlert(Alert.AlertType.WARNING, "Ảnh quá lớn! Vui lòng chọn ảnh nhỏ hơn 5MB.");
                 return;
             }
 
             try {
-                String fixedImagePath = file.getAbsolutePath().replace("\\", "/");
-                urlAvatar = fixedImagePath;
-
                 Image imagee = new Image(file.toURI().toString());
+                if (imagee.isError()) {
+                    showAlert(Alert.AlertType.ERROR, "Đã xảy ra lỗi khi tải ảnh.");
+                    return;
+                }
+                selectedAvatarFile = file;
                 image.setImage(imagee);
 
                 double radius = image.getFitWidth() / 2;
@@ -310,9 +314,23 @@ public class Controller {
         String userName = text_Username_Register.getText().trim();
         String email = text_Email_Register.getText().trim();
         String password = text_Password_Register.getText();
-        String avatarToSend = urlAvatar != null ? urlAvatar : "";
+        File avatarFileToUpload = selectedAvatarFile;
 
-        runAsyncAuth(button_Ok, () -> authClient.register(userName, password, email, avatarToSend), res -> {
+        runAsyncAuth(button_Ok, () -> {
+            if (avatarFileToUpload != null && avatarFileToUpload.isFile()) {
+                if (avatarFileToUpload.length() > Constants.MAX_MEDIA_IMAGE_SIZE) {
+                    return new AuthResult(false, false, Protocol.MEDIA_TOO_LARGE,
+                            "Ảnh quá lớn! Vui lòng chọn ảnh nhỏ hơn 5MB.", null, email, false);
+                }
+                try {
+                    byte[] avatarBytes = Files.readAllBytes(avatarFileToUpload.toPath());
+                    return authClient.registerWithAvatar(userName, password, email, avatarFileToUpload.getName(), avatarBytes);
+                } catch (IOException e) {
+                    return new AuthResult(false, false, Protocol.MEDIA_ERROR, "Không thể đọc tệp ảnh đại diện.", null, email, false);
+                }
+            }
+            return authClient.register(userName, password, email, "");
+        }, res -> {
             if (res.connectionError()) {
                 showAlert(Alert.AlertType.ERROR, res.message());
                 return;

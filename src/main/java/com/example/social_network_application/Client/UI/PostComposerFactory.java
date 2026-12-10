@@ -1,6 +1,10 @@
 package com.example.social_network_application.Client.UI;
 
 import com.example.social_network_application.Client.Controller.Chat_App_Controller;
+import com.example.social_network_application.Client.Network.MediaClient;
+import com.example.social_network_application.Client.Network.MediaClient.UploadResult;
+import com.example.social_network_application.Util.Constants;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
@@ -37,7 +41,7 @@ public class PostComposerFactory {
         removeImageBtn.setVisible(false);
         removeImageBtn.setManaged(false);
         Label selectedImageLabel = new Label("Chưa chọn ảnh");
-        final String[] imagePath = {null};
+        final File[] selectedImageFile = {null};
 
         ImageView previewImageView = new ImageView();
         previewImageView.setFitWidth(280);
@@ -48,7 +52,7 @@ public class PostComposerFactory {
         previewImageView.setManaged(false);
 
         Runnable clearImageSelection = () -> {
-            imagePath[0] = null;
+            selectedImageFile[0] = null;
             previewImageView.setImage(null);
             previewImageView.setVisible(false);
             previewImageView.setManaged(false);
@@ -65,10 +69,15 @@ public class PostComposerFactory {
             );
             File file = fileChooser.showOpenDialog(null);
             if (file != null) {
+                if (file.length() > Constants.MAX_MEDIA_IMAGE_SIZE) {
+                    Alert alert = new Alert(Alert.AlertType.WARNING, "Ảnh quá lớn! Vui lòng chọn ảnh nhỏ hơn 5MB.");
+                    alert.showAndWait();
+                    return;
+                }
                 try {
                     Image img = new Image(file.toURI().toString());
                     if (!img.isError()) {
-                        imagePath[0] = file.getAbsolutePath();
+                        selectedImageFile[0] = file;
                         previewImageView.setImage(img);
                         previewImageView.setVisible(true);
                         previewImageView.setManaged(true);
@@ -96,17 +105,43 @@ public class PostComposerFactory {
                 return;
             }
 
+            File fileToUpload = selectedImageFile[0];
             String time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy"));
-            try {
-                controller.sendPost(content, imagePath[0] != null ? imagePath[0] : "", time);
-            } catch (IOException ex) {
-                ex.printStackTrace();
-                Alert alert = new Alert(Alert.AlertType.ERROR, "Không thể gửi bài đăng đến server.");
-                alert.showAndWait();
-            }
+            postBtn.setDisable(true);
 
-            contentArea.clear();
-            clearImageSelection.run();
+            Thread postThread = new Thread(() -> {
+                String mediaRef = "";
+                if (fileToUpload != null) {
+                    UploadResult up = new MediaClient().uploadImage(id, fileToUpload);
+                    if (!up.ok()) {
+                        Platform.runLater(() -> {
+                            postBtn.setDisable(false);
+                            Alert alert = new Alert(Alert.AlertType.ERROR, up.message());
+                            alert.showAndWait();
+                        });
+                        return;
+                    }
+                    mediaRef = up.mediaId();
+                }
+
+                try {
+                    controller.sendPost(content, mediaRef, time);
+                    Platform.runLater(() -> {
+                        postBtn.setDisable(false);
+                        contentArea.clear();
+                        clearImageSelection.run();
+                    });
+                } catch (IOException ex) {
+                    ex.printStackTrace();
+                    Platform.runLater(() -> {
+                        postBtn.setDisable(false);
+                        Alert alert = new Alert(Alert.AlertType.ERROR, "Không thể gửi bài đăng đến server.");
+                        alert.showAndWait();
+                    });
+                }
+            });
+            postThread.setDaemon(true);
+            postThread.start();
         });
 
         HBox imageAndButtonBox = new HBox(10, chooseImageBtn, removeImageBtn, selectedImageLabel, postBtn);
