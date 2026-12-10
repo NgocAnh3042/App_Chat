@@ -1,25 +1,30 @@
 package com.example.social_network_application.Server.Service;
 
+import com.example.social_network_application.Server.Rmi.RmiServerConfig;
 import com.example.social_network_application.Util.Constants;
 import com.example.social_network_application.Util.Protocol;
 
-import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * Lưu trữ và đọc ảnh phía Server trong thư mục uploads/.
  * Sinh tên ngẫu nhiên UUID, kiểm tra đuôi tệp, magic bytes và chống path traversal.
  */
 public class MediaStorageService {
+
+    public record StrayUploadWarning(Path directory, long mediaFileCount) {}
 
     public static class MediaValidationException extends IOException {
         private final String code;
@@ -34,7 +39,6 @@ public class MediaStorageService {
         }
     }
 
-    private static final String SERVER_CONFIG_FILE = "server.properties";
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of("png", "jpg", "jpeg", "gif");
     private static final Pattern MEDIA_ID_PATTERN = Pattern.compile(
             "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.(png|jpg|jpeg|gif)$"
@@ -51,23 +55,92 @@ public class MediaStorageService {
     }
 
     public static Path resolveConfiguredUploadDir() {
-        String sysDir = System.getProperty("wavetalk.uploads.dir");
-        if (sysDir != null && !sysDir.trim().isEmpty()) {
-            return Path.of(sysDir.trim());
+        return resolveConfiguredUploadDir(
+                System.getProperty("wavetalk.uploads.dir"),
+                System.getProperty(RmiServerConfig.SERVER_CONFIG_PROPERTY),
+                RmiServerConfig.getCurrentWorkingDirectory(),
+                RmiServerConfig.resolveCodeLocation()
+        );
+    }
+
+    public static Path resolveConfiguredUploadDir(
+            String sysUploadsDir,
+            String sysServerConfigPath,
+            Path cwd,
+            Path codeLocation) {
+        Path cwdNorm = (cwd != null ? cwd : RmiServerConfig.getCurrentWorkingDirectory()).toAbsolutePath().normalize();
+
+        if (sysUploadsDir != null && !sysUploadsDir.trim().isEmpty()) {
+            Path p = Path.of(sysUploadsDir.trim());
+            if (!p.isAbsolute()) {
+                p = cwdNorm.resolve(p);
+            }
+            return p.toAbsolutePath().normalize();
         }
-        Path cfg = Path.of(SERVER_CONFIG_FILE);
-        if (Files.isRegularFile(cfg)) {
-            Properties props = new Properties();
-            try (InputStream in = new FileInputStream(cfg.toFile())) {
-                props.load(in);
-                String propDir = props.getProperty("uploads.dir");
-                if (propDir != null && !propDir.trim().isEmpty()) {
-                    return Path.of(propDir.trim());
+
+        Path configFile = RmiServerConfig.resolveServerConfigFile(sysServerConfigPath, cwdNorm, codeLocation);
+        if (configFile != null) {
+            Properties props = RmiServerConfig.loadProperties(configFile);
+            String propDir = props.getProperty("uploads.dir");
+            Path configDir = configFile.getParent();
+            if (propDir != null && !propDir.trim().isEmpty()) {
+                Path configured = Path.of(propDir.trim());
+                if (configured.isAbsolute()) {
+                    return configured.normalize();
+                }
+                return (configDir != null ? configDir : cwdNorm).resolve(configured).toAbsolutePath().normalize();
+            }
+            return (configDir != null ? configDir : cwdNorm).resolve("uploads").toAbsolutePath().normalize();
+        }
+
+        Path projectRoot = RmiServerConfig.resolveProjectRoot(cwdNorm, codeLocation);
+        return projectRoot.resolve("uploads").toAbsolutePath().normalize();
+    }
+
+    public static List<StrayUploadWarning> findStrayUploadDirs(Path selectedUploadDir, Path cwd) {
+        List<StrayUploadWarning> warnings = new ArrayList<>();
+        if (selectedUploadDir == null) {
+            return warnings;
+        }
+        Path selectedNorm = selectedUploadDir.toAbsolutePath().normalize();
+        Path cwdNorm = (cwd != null ? cwd : RmiServerConfig.getCurrentWorkingDirectory()).toAbsolutePath().normalize();
+
+        Set<Path> candidates = new LinkedHashSet<>();
+        candidates.add(cwdNorm.resolve("uploads").toAbsolutePath().normalize());
+        Path parent = cwdNorm.getParent();
+        if (parent != null) {
+            candidates.add(parent.resolve("uploads").toAbsolutePath().normalize());
+        }
+
+        for (Path candidate : candidates) {
+            if (isSameDirectory(selectedNorm, candidate) || !Files.isDirectory(candidate)) {
+                continue;
+            }
+            try (Stream<Path> files = Files.list(candidate)) {
+                long count = files
+                        .filter(Files::isRegularFile)
+                        .filter(p -> p.getFileName() != null && isValidMediaId(p.getFileName().toString()))
+                        .count();
+                if (count > 0) {
+                    warnings.add(new StrayUploadWarning(candidate, count));
                 }
             } catch (IOException ignored) {
             }
         }
-        return Path.of("uploads");
+        return warnings;
+    }
+
+    private static boolean isSameDirectory(Path a, Path b) {
+        if (a.equals(b)) {
+            return true;
+        }
+        try {
+            if (Files.exists(a) && Files.exists(b)) {
+                return Files.isSameFile(a, b);
+            }
+        } catch (IOException ignored) {
+        }
+        return false;
     }
 
     public Path getUploadDir() {

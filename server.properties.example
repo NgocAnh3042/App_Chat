@@ -1,7 +1,23 @@
-# Sao chep file nay thanh server.properties (dat tai thu muc chay Server) neu can tuy chinh
+# Sao chep file nay thanh server.properties (dat tai thu muc goc du an hoac thu muc chay Server).
+#
+# Thu tu tim server.properties (dung file dau tien tim thay):
+#   1. Tham so JVM: -Dwavetalk.server.config=<duong_dan_file>
+#   2. Thu muc hien tai (CWD) khi chay Server
+#   3. Cac thu muc cha cua CWD (toi da 3 cap)
+#   4. Thu muc chua jar/classes cua Server va cac cap cha
+#
+# Thu tu xac dinh thu muc uploads (luu anh bai viet va avatar):
+#   1. Tham so JVM: -Dwavetalk.uploads.dir=<duong_dan> (uu tien cao nhat, du phong cho IDE VM options)
+#   2. Khoa uploads.dir trong server.properties (neu la duong dan tuong doi se quy ve thu muc chua server.properties, KHONG theo CWD)
+#   3. Mac dinh la thu muc "uploads" nam canh server.properties (hoac canh pom.xml goc chua module server)
+#
+# Ghi chu IntelliJ Run Configuration: khong can phu thuoc Working directory = $PROJECT_DIR$;
+# neu can ghi de nhanh trong IntelliJ chi can them 1 dong VM option:
+#   -Dwavetalk.uploads.dir=C:/WaveTalk/uploads
+
 rmi.registry.port=1099
 rmi.export.port=1100
 # Ghi de IP LAN ma Server quang ba trong RMI stub (bo trong de Server tu chon IPv4 LAN)
 # rmi.hostname=192.168.1.10
-# Thu muc luu anh bai viet va avatar (mac dinh la uploads)
-# uploads.dir=uploads
+# Thu muc luu anh bai viet va avatar (dat duong dan tuyet doi de khong phu thuoc thu muc chay Server)
+# uploads.dir=C:/WaveTalk/uploads

@@ -176,20 +176,21 @@ public class Chat_App_Controller {
         return new ChatRmiClient.PacketListener() {
             @Override
             public void onFeedPosts(List<ChatRmiClient.PostPayload> posts) {
-                List<VBox> newPosts = new ArrayList<>();
-                Map<String, Xu_Ly_SK.PostViewHandle> newHandles = new HashMap<>();
-                Xu_Ly_SK.PostActions actions = createPostActions();
-                for (ChatRmiClient.PostPayload post : posts) {
-                    List<Xu_Ly_SK.CommentItem> comments = mapComments(post.comments());
-                    Xu_Ly_SK.PostViewHandle handle = Xu_Ly_SK.createPostView(
-                            post.postId(), post.authorId(), idUser, post.username(), post.avatarUrl(),
-                            post.content(), post.createdAt(), post.picture(),
-                            Constants.HOME_POST_IMAGE_WIDTH, comments, actions
-                    );
-                    newHandles.put(post.postId(), handle);
-                    newPosts.add(handle.getPostBox());
-                }
+                List<ChatRmiClient.PostPayload> snapshot = posts != null ? new ArrayList<>(posts) : List.of();
                 Platform.runLater(() -> {
+                    List<VBox> newPosts = new ArrayList<>();
+                    Map<String, Xu_Ly_SK.PostViewHandle> newHandles = new HashMap<>();
+                    Xu_Ly_SK.PostActions actions = createPostActions();
+                    for (ChatRmiClient.PostPayload post : snapshot) {
+                        List<Xu_Ly_SK.CommentItem> comments = mapComments(post.comments());
+                        Xu_Ly_SK.PostViewHandle handle = Xu_Ly_SK.createPostView(
+                                post.postId(), post.authorId(), idUser, post.username(), post.avatarUrl(),
+                                post.content(), post.createdAt(), post.picture(),
+                                Constants.HOME_POST_IMAGE_WIDTH, comments, actions
+                        );
+                        newHandles.put(post.postId(), handle);
+                        newPosts.add(handle.getPostBox());
+                    }
                     postList.clear();
                     postList.addAll(newPosts);
                     feedPostHandles.clear();
@@ -203,20 +204,21 @@ public class Chat_App_Controller {
 
             @Override
             public void onProfilePosts(List<ChatRmiClient.PostPayload> posts) {
-                List<VBox> newPosts = new ArrayList<>();
-                Map<String, Xu_Ly_SK.PostViewHandle> newHandles = new HashMap<>();
-                Xu_Ly_SK.PostActions actions = createPostActions();
-                for (ChatRmiClient.PostPayload post : posts) {
-                    List<Xu_Ly_SK.CommentItem> comments = mapComments(post.comments());
-                    Xu_Ly_SK.PostViewHandle handle = Xu_Ly_SK.createPostView(
-                            post.postId(), post.authorId(), idUser, post.username(), post.avatarUrl(),
-                            post.content(), post.createdAt(), post.picture(),
-                            Constants.PROFILE_POST_IMAGE_WIDTH, comments, actions
-                    );
-                    newHandles.put(post.postId(), handle);
-                    newPosts.add(handle.getPostBox());
-                }
+                List<ChatRmiClient.PostPayload> snapshot = posts != null ? new ArrayList<>(posts) : List.of();
                 Platform.runLater(() -> {
+                    List<VBox> newPosts = new ArrayList<>();
+                    Map<String, Xu_Ly_SK.PostViewHandle> newHandles = new HashMap<>();
+                    Xu_Ly_SK.PostActions actions = createPostActions();
+                    for (ChatRmiClient.PostPayload post : snapshot) {
+                        List<Xu_Ly_SK.CommentItem> comments = mapComments(post.comments());
+                        Xu_Ly_SK.PostViewHandle handle = Xu_Ly_SK.createPostView(
+                                post.postId(), post.authorId(), idUser, post.username(), post.avatarUrl(),
+                                post.content(), post.createdAt(), post.picture(),
+                                Constants.PROFILE_POST_IMAGE_WIDTH, comments, actions
+                        );
+                        newHandles.put(post.postId(), handle);
+                        newPosts.add(handle.getPostBox());
+                    }
                     postListTcn.clear();
                     postListTcn.addAll(newPosts);
                     profilePostHandles.clear();

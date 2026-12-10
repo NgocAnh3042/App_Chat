@@ -71,7 +71,12 @@ public final class ImageCache {
                         MEMORY_CACHE.put(key, new SoftReference<>(diskImg));
                         return diskImg;
                     }
-                } catch (Exception ignored) {
+                    Exception decodeEx = diskImg.getException();
+                    System.err.println("[IMAGE CACHE] Lỗi giải mã ảnh từ disk cache (mediaId=" + key + "): "
+                            + (decodeEx != null ? decodeEx.getClass().getSimpleName() + " - " + decodeEx.getMessage() : "unknown"));
+                } catch (Exception e) {
+                    System.err.println("[IMAGE CACHE] Lỗi đọc ảnh từ disk cache (mediaId=" + key + "): "
+                            + e.getClass().getSimpleName() + " - " + e.getMessage());
                 }
             }
             return null;
@@ -86,8 +91,13 @@ public final class ImageCache {
                     MEMORY_CACHE.put(key, new SoftReference<>(localImg));
                     return localImg;
                 }
+                Exception decodeEx = localImg.getException();
+                System.err.println("[IMAGE CACHE] Lỗi giải mã ảnh cục bộ (path=" + key + "): "
+                        + (decodeEx != null ? decodeEx.getClass().getSimpleName() + " - " + decodeEx.getMessage() : "unknown"));
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            System.err.println("[IMAGE CACHE] Lỗi đọc ảnh cục bộ (path=" + key + "): "
+                    + e.getClass().getSimpleName() + " - " + e.getMessage());
         }
         return null;
     }
@@ -137,9 +147,20 @@ public final class ImageCache {
                 if (!candidate.isError()) {
                     MEMORY_CACHE.put(mediaId, new SoftReference<>(candidate));
                     loadedImage = candidate;
+                } else {
+                    Exception decodeEx = candidate.getException();
+                    System.err.println("[IMAGE CACHE] Ảnh tải về bị lỗi giải mã (mediaId=" + mediaId + "): "
+                            + (decodeEx != null ? decodeEx.getClass().getSimpleName() + " - " + decodeEx.getMessage() : "unknown"));
                 }
+            } else {
+                System.err.println("[IMAGE CACHE] Tải ảnh thất bại (mediaId=" + mediaId
+                        + ", code=" + res.code()
+                        + ", message=" + res.message()
+                        + ", connectionError=" + res.connectionError() + ")");
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            System.err.println("[IMAGE CACHE] Ngoại lệ khi tải ảnh (mediaId=" + mediaId + "): "
+                    + e.getClass().getSimpleName() + " - " + e.getMessage());
         }
 
         List<LoadCallbacks> waiters = IN_FLIGHT.remove(mediaId);
@@ -166,7 +187,9 @@ public final class ImageCache {
             if (target.startsWith(cacheDir)) {
                 Files.write(target, data);
             }
-        } catch (IOException ignored) {
+        } catch (IOException e) {
+            System.err.println("[IMAGE CACHE] Lỗi ghi ảnh vào disk cache (mediaId=" + mediaId + "): "
+                    + e.getClass().getSimpleName() + " - " + e.getMessage());
         }
     }
 
