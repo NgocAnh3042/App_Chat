@@ -2,9 +2,9 @@ package com.example.social_network_application.Login.Controller;
 
 import com.example.social_network_application.Client.Controller.Chat_App_Controller;
 import com.example.social_network_application.Client.Model.UserSession;
-import com.example.social_network_application.Login.Network.AuthClient;
-import com.example.social_network_application.Login.Network.AuthClient.AuthResult;
 import com.example.social_network_application.Login.Network.AuthClient.UserInfo;
+import com.example.social_network_application.Rmi.Client.RmiAuthClient;
+import com.example.social_network_application.Rmi.Client.RmiAuthClient.AuthResult;
 import com.example.social_network_application.Login.Service.PasswordValidator;
 import com.example.social_network_application.Util.Constants;
 import com.example.social_network_application.Util.Protocol;
@@ -77,7 +77,7 @@ public class Controller {
 
     private File selectedAvatarFile;
     private String emaill;
-    private final AuthClient authClient = new AuthClient();
+    private final RmiAuthClient authClient = new RmiAuthClient();
 
     private void showAlert(Alert.AlertType type, String message) {
         Alert alert = new Alert(type, message);
@@ -137,6 +137,7 @@ public class Controller {
             }
             if (res.ok()) {
                 populateSession(res.user());
+                UserSession.getInstance().setSessionToken(res.sessionToken());
                 openDasboarhClient();
                 return;
             }
@@ -320,13 +321,13 @@ public class Controller {
             if (avatarFileToUpload != null && avatarFileToUpload.isFile()) {
                 if (avatarFileToUpload.length() > Constants.MAX_MEDIA_IMAGE_SIZE) {
                     return new AuthResult(false, false, Protocol.MEDIA_TOO_LARGE,
-                            "Ảnh quá lớn! Vui lòng chọn ảnh nhỏ hơn 5MB.", null, email, false);
+                            "Ảnh quá lớn! Vui lòng chọn ảnh nhỏ hơn 5MB.", null, "", email, false);
                 }
                 try {
                     byte[] avatarBytes = Files.readAllBytes(avatarFileToUpload.toPath());
                     return authClient.registerWithAvatar(userName, password, email, avatarFileToUpload.getName(), avatarBytes);
                 } catch (IOException e) {
-                    return new AuthResult(false, false, Protocol.MEDIA_ERROR, "Không thể đọc tệp ảnh đại diện.", null, email, false);
+                    return new AuthResult(false, false, Protocol.MEDIA_ERROR, "Không thể đọc tệp ảnh đại diện.", null, "", email, false);
                 }
             }
             return authClient.register(userName, password, email, "");
@@ -346,6 +347,7 @@ public class Controller {
             session.setName(userName);
             session.setEmail(email);
             populateSession(res.user());
+            session.setSessionToken(res.sessionToken());
             openDasboarhClient();
         });
     }

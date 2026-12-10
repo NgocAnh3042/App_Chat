@@ -7,6 +7,7 @@ public class UserSession {
     private String name;
     private String email;
     private String urlAvatar;
+    private String sessionToken;
 
     UserSession() {}
 
@@ -25,11 +26,14 @@ public class UserSession {
     public void setEmail(String email) { this.email = email; }
     public String getUrlAvatar() { return urlAvatar; }
     public void setUrlAvatar(String urlAvatar) { this.urlAvatar = urlAvatar; }
+    public String getSessionToken() { return sessionToken; }
+    public void setSessionToken(String sessionToken) { this.sessionToken = sessionToken; }
 
     public void clear() {
         this.userId = null;
         this.name = null;
         this.email = null;
         this.urlAvatar = null;
+        this.sessionToken = null;
     }
 }
