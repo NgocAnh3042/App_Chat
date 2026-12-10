@@ -1,5 +1,6 @@
 module com.example.wavetalk.client {
     requires com.example.wavetalk.common;
+    requires java.rmi;
     requires javafx.controls;
     requires javafx.fxml;
     requires java.desktop;
