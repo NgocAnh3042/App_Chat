@@ -6,6 +6,8 @@ import com.example.social_network_application.Server.Repository.AuthRepository;
 import com.example.social_network_application.Server.Repository.AuthRepository.UserRecord;
 import com.example.social_network_application.Server.Service.AuthRateLimiter;
 import com.example.social_network_application.Server.Service.MailService;
+import com.example.social_network_application.Server.Service.MediaStorageService;
+import com.example.social_network_application.Server.Service.MediaStorageService.MediaValidationException;
 import com.example.social_network_application.Server.Service.OtpService;
 import com.example.social_network_application.Server.Service.OtpService.VerifyStatus;
 import com.example.social_network_application.Util.Constants;
@@ -28,16 +30,27 @@ public class AuthController {
     private final OtpService otpService;
     private final MailService mailService;
     private final AuthRateLimiter rateLimiter;
+    private final MediaStorageService mediaStorageService;
 
     public AuthController(
             AuthRepository authRepository,
             OtpService otpService,
             MailService mailService,
             AuthRateLimiter rateLimiter) {
+        this(authRepository, otpService, mailService, rateLimiter, new MediaStorageService());
+    }
+
+    public AuthController(
+            AuthRepository authRepository,
+            OtpService otpService,
+            MailService mailService,
+            AuthRateLimiter rateLimiter,
+            MediaStorageService mediaStorageService) {
         this.authRepository = authRepository;
         this.otpService = otpService;
         this.mailService = mailService;
         this.rateLimiter = rateLimiter;
+        this.mediaStorageService = mediaStorageService != null ? mediaStorageService : new MediaStorageService();
     }
 
     public static String readBoundedUTF(DataInputStream in, int maxBytes) throws IOException {
@@ -59,6 +72,7 @@ public class AuthController {
                 case Protocol.AUTH_LOGIN -> handleLogin(input, output, clientIp);
                 case Protocol.AUTH_CHECK_EXISTS -> handleCheckExists(input, output);
                 case Protocol.AUTH_REGISTER -> handleRegister(input, output);
+                case Protocol.AUTH_REGISTER_WITH_AVATAR -> handleRegisterWithAvatar(input, output, clientIp);
                 case Protocol.AUTH_SEND_OTP -> handleSendOtp(input, output);
                 case Protocol.AUTH_VERIFY_OTP -> handleVerifyOtp(input, output, clientIp);
                 case Protocol.AUTH_RESET_PASSWORD -> handleResetPassword(input, output);
@@ -149,6 +163,80 @@ public class AuthController {
         UserRecord created = authRepository.findUserByUsernameOrEmail(username);
         if (created == null) {
             created = new UserRecord("", username, email, avatarUrl != null ? avatarUrl : "");
+        }
+        writeUserSuccess(output, created);
+    }
+
+    private void handleRegisterWithAvatar(DataInputStream input, DataOutputStream output, String clientIp)
+            throws IOException, NoSuchAlgorithmException, SQLException {
+        if (rateLimiter.isBlocked(clientIp)) {
+            writeStatus(output, false, Protocol.AUTH_RATE_LIMITED,
+                    "Bạn đã thao tác sai quá nhiều lần. Vui lòng thử lại sau 1 phút.");
+            return;
+        }
+        String username = readBoundedUTF(input, Constants.MAX_AUTH_FIELD_BYTES).trim();
+        String password = readBoundedUTF(input, Constants.MAX_AUTH_FIELD_BYTES);
+        String email = readBoundedUTF(input, Constants.MAX_AUTH_FIELD_BYTES).trim();
+        String avatarFileName = readBoundedUTF(input, Constants.MAX_AUTH_FIELD_BYTES);
+        long avatarSize = input.readLong();
+
+        if (avatarSize < 0) {
+            writeStatus(output, false, Protocol.MEDIA_INVALID_TYPE, "Tệp ảnh không hợp lệ.");
+            return;
+        }
+        if (avatarSize > Constants.MAX_MEDIA_IMAGE_SIZE) {
+            writeStatus(output, false, Protocol.MEDIA_TOO_LARGE, "Ảnh quá lớn! Vui lòng chọn ảnh nhỏ hơn 5MB.");
+            return;
+        }
+
+        byte[] avatarBytes = null;
+        if (avatarSize > 0) {
+            avatarBytes = new byte[(int) avatarSize];
+            input.readFully(avatarBytes);
+        }
+
+        if (username.isEmpty() || email.isEmpty() || password.isEmpty()) {
+            writeStatus(output, false, Protocol.AUTH_INVALID_INPUT, "Dữ liệu nhập vào không được để trống.");
+            return;
+        }
+        String validationError = PasswordValidator.validate(password);
+        if (validationError != null) {
+            writeStatus(output, false, Protocol.AUTH_INVALID_INPUT, validationError);
+            return;
+        }
+        if (authRepository.existsByUsernameOrEmail(username, email)) {
+            writeStatus(output, false, Protocol.AUTH_USER_EXISTS, "Tên đăng nhập hoặc email đã được sử dụng!");
+            return;
+        }
+
+        String savedMediaId = "";
+        if (avatarBytes != null) {
+            try {
+                savedMediaId = mediaStorageService.saveImage(avatarFileName, avatarBytes);
+            } catch (MediaValidationException e) {
+                writeStatus(output, false, e.getCode(), e.getMessage());
+                return;
+            }
+        }
+
+        String hashedPass = SHA256Example.toSHA256(password);
+        boolean inserted;
+        try {
+            inserted = authRepository.insertUser(username, hashedPass, email, savedMediaId);
+        } catch (SQLException e) {
+            mediaStorageService.deleteQuietly(savedMediaId);
+            throw e;
+        }
+        if (!inserted) {
+            mediaStorageService.deleteQuietly(savedMediaId);
+            writeStatus(output, false, Protocol.AUTH_USER_EXISTS,
+                    "Đăng ký thất bại! Tên đăng nhập hoặc email có thể đã tồn tại.");
+            return;
+        }
+
+        UserRecord created = authRepository.findUserByUsernameOrEmail(username);
+        if (created == null) {
+            created = new UserRecord("", username, email, savedMediaId);
         }
         writeUserSuccess(output, created);
     }

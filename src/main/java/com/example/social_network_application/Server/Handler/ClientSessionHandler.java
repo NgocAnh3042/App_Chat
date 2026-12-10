@@ -2,6 +2,7 @@ package com.example.social_network_application.Server.Handler;
 
 import com.example.social_network_application.Server.Controller.AuthController;
 import com.example.social_network_application.Server.Controller.ClientController;
+import com.example.social_network_application.Server.Controller.MediaController;
 import com.example.social_network_application.Server.Controller.MessageController;
 import com.example.social_network_application.Server.Controller.PostController;
 import com.example.social_network_application.Server.Model.Client;
@@ -18,21 +19,31 @@ public class ClientSessionHandler {
     private final MessageController messageController;
     private final PostController postController;
     private final AuthController authController;
+    private final MediaController mediaController;
 
     public ClientSessionHandler(ClientController clientController,
                                 MessageController messageController,
                                 PostController postController) {
-        this(clientController, messageController, postController, null);
+        this(clientController, messageController, postController, null, null);
     }
 
     public ClientSessionHandler(ClientController clientController,
                                 MessageController messageController,
                                 PostController postController,
                                 AuthController authController) {
+        this(clientController, messageController, postController, authController, null);
+    }
+
+    public ClientSessionHandler(ClientController clientController,
+                                MessageController messageController,
+                                PostController postController,
+                                AuthController authController,
+                                MediaController mediaController) {
         this.clientController = clientController;
         this.messageController = messageController;
         this.postController = postController;
         this.authController = authController;
+        this.mediaController = mediaController;
     }
 
     private static String safeStr(String value) {
@@ -88,6 +99,15 @@ public class ClientSessionHandler {
                     String clientIp = socket.getInetAddress() != null ? socket.getInetAddress().getHostAddress() : "";
                     DataOutputStream output = new DataOutputStream(socket.getOutputStream());
                     authController.handleAuthRequest(input, output, clientIp);
+                }
+                return;
+            }
+            if (Protocol.MEDIA_PREFIX.equals(firstToken)) {
+                if (mediaController != null) {
+                    socket.setSoTimeout(Constants.MEDIA_SERVER_SOCKET_TIMEOUT_MS);
+                    String clientIp = socket.getInetAddress() != null ? socket.getInetAddress().getHostAddress() : "";
+                    DataOutputStream output = new DataOutputStream(socket.getOutputStream());
+                    mediaController.handleMediaRequest(input, output, clientIp);
                 }
                 return;
             }
