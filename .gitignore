@@ -47,3 +47,7 @@ server.properties
 
 # Client image cache
 .wavetalk-cache/
+
+# Distribution packages
+dist/
+
