@@ -15,6 +15,7 @@ public final class Protocol {
     public static final String AUTH_LOGIN = "AUTH_LOGIN";
     public static final String AUTH_CHECK_EXISTS = "AUTH_CHECK_EXISTS";
     public static final String AUTH_REGISTER = "AUTH_REGISTER";
+    public static final String AUTH_REGISTER_WITH_AVATAR = "AUTH_REGISTER_WITH_AVATAR";
     public static final String AUTH_SEND_OTP = "AUTH_SEND_OTP";
     public static final String AUTH_VERIFY_OTP = "AUTH_VERIFY_OTP";
     public static final String AUTH_RESET_PASSWORD = "AUTH_RESET_PASSWORD";
@@ -30,6 +31,21 @@ public final class Protocol {
     public static final String AUTH_RATE_LIMITED = "RATE_LIMITED";
     public static final String AUTH_MAIL_ERROR = "MAIL_ERROR";
     public static final String AUTH_SERVER_ERROR = "SERVER_ERROR";
+
+    // Media (lưu trữ và tải ảnh qua Server)
+    public static final String MEDIA_PREFIX = "__MEDIA__";
+    public static final String MEDIA_UPLOAD = "MEDIA_UPLOAD";
+    public static final String MEDIA_DOWNLOAD = "MEDIA_DOWNLOAD";
+
+    // Mã kết quả media
+    public static final String MEDIA_OK = "OK";
+    public static final String MEDIA_TOO_LARGE = "TOO_LARGE";
+    public static final String MEDIA_INVALID_TYPE = "INVALID_TYPE";
+    public static final String MEDIA_INVALID_NAME = "INVALID_NAME";
+    public static final String MEDIA_NOT_FOUND = "NOT_FOUND";
+    public static final String MEDIA_UNAUTHORIZED = "UNAUTHORIZED";
+    public static final String MEDIA_RATE_LIMITED = "RATE_LIMITED";
+    public static final String MEDIA_ERROR = "MEDIA_ERROR";
 
     // Tin nhắn riêng tư & lịch sử
     public static final String MESSAGE = "MESSAGE";

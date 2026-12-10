@@ -1,3 +1,5 @@
 # Sao chep file nay thanh client.properties (cung thu muc chay ung dung) de cau hinh dia chi Server LAN
 host=localhost
 port=1234
+# Thu muc cache anh cuc bo (tuy chon, mac dinh la ~/.wavetalk/cache)
+# cache.dir=C:/Users/TEN_USER/.wavetalk/cache
