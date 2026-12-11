@@ -1,5 +1,10 @@
 @import "theme.css";
 
+@font-face {
+    font-family: "Baloo 2 ExtraBold";
+    src: url("fonts/Baloo2-ExtraBold.ttf");
+}
+
 .auth-hero-title {
     -fx-font-size: 22px;
     -fx-font-weight: bold;

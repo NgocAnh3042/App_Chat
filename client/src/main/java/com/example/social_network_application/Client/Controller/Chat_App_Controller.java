@@ -544,12 +544,14 @@ public class Chat_App_Controller {
         return new PacketListener() {
             @Override
             public void onFeedPosts(List<PostPayload> posts) {
-                Platform.runLater(() -> renderFeedPosts(posts));
+                List<PostPayload> snapshot = posts != null ? new ArrayList<>(posts) : List.of();
+                Platform.runLater(() -> renderFeedPosts(snapshot));
             }
 
             @Override
             public void onProfilePosts(List<PostPayload> posts) {
-                Platform.runLater(() -> renderProfilePosts(posts));
+                List<PostPayload> snapshot = posts != null ? new ArrayList<>(posts) : List.of();
+                Platform.runLater(() -> renderProfilePosts(snapshot));
             }
 
             @Override

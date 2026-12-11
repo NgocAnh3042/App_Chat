@@ -10,6 +10,7 @@ import com.example.social_network_application.Util.Constants;
 import com.example.social_network_application.Util.Protocol;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.rmi.RemoteException;
 import java.rmi.server.RemoteServer;
 import java.rmi.server.ServerNotActiveException;
@@ -35,6 +36,10 @@ public class MediaServiceImpl implements MediaService {
     public MediaServiceImpl(MediaStorageService storageService, SessionRegistry sessionRegistry) {
         this.storageService = storageService != null ? storageService : new MediaStorageService();
         this.sessionRegistry = sessionRegistry;
+    }
+
+    public Path getUploadDir() {
+        return storageService.getUploadDir();
     }
 
     private static String resolveClientIp() {

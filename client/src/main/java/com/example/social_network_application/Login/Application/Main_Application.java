@@ -3,11 +3,20 @@ package com.example.social_network_application.Login.Application;
 import com.example.social_network_application.Login.Controller.Controller;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
+import javafx.scene.text.Font;
 import javafx.stage.Stage;
+
+import java.io.InputStream;
 
 public class Main_Application extends javafx.application.Application {
 
     public static void launchLoginStage(Stage stage) throws Exception {
+        try (InputStream fontStream = Main_Application.class.getResourceAsStream(
+                "/com/example/social_network_application/fonts/Baloo2-ExtraBold.ttf")) {
+            if (fontStream != null) {
+                Font.loadFont(fontStream, 22);
+            }
+        }
         FXMLLoader fxmlLoader = new FXMLLoader(Main_Application.class.getResource("/com/example/social_network_application/Login.fxml"));
         Scene scene = new Scene(fxmlLoader.load(), 960, 640);
         scene.getStylesheets().addAll(
