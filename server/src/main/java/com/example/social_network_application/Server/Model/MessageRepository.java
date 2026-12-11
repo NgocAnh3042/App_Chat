@@ -45,8 +45,8 @@ public class MessageRepository {
         return PostRepository.addComment(postId, userId, content);
     }
 
-    public static void addPost(String userId, String content, String imageUrl) {
-        PostRepository.addPost(userId, content, imageUrl);
+    public static boolean addPost(String userId, String content, String imageUrl) throws SQLException {
+        return PostRepository.addPost(userId, content, imageUrl);
     }
 
     public static String getUsernameById(String userId) throws SQLException {
@@ -57,20 +57,28 @@ public class MessageRepository {
         return FriendRepository.getAvatarUrlById(userId);
     }
 
-    public static void addFriendRequest(String userId, String targetId) throws SQLException {
-        FriendRepository.addFriendRequest(userId, targetId);
+    public static boolean addFriendRequest(String userId, String targetId) throws SQLException {
+        return FriendRepository.addFriendRequest(userId, targetId);
     }
 
-    public static void acceptFriendRequest(String userId, String requesterId) throws SQLException {
-        FriendRepository.acceptFriendRequest(userId, requesterId);
+    public static boolean acceptFriendRequest(String userId, String requesterId) throws SQLException {
+        return FriendRepository.acceptFriendRequest(userId, requesterId);
     }
 
-    public static void rejectFriendRequest(String userId, String requesterId) throws SQLException {
-        FriendRepository.rejectFriendRequest(userId, requesterId);
+    public static boolean rejectFriendRequest(String userId, String requesterId) throws SQLException {
+        return FriendRepository.rejectFriendRequest(userId, requesterId);
+    }
+
+    public static boolean cancelFriendRequest(String userId, String targetId) throws SQLException {
+        return FriendRepository.cancelFriendRequest(userId, targetId);
     }
 
     public static List<Client> getFriendRequests(String userId) throws SQLException {
         return FriendRepository.getFriendRequests(userId);
+    }
+
+    public static List<Client> getSentFriendRequests(String userId) throws SQLException {
+        return FriendRepository.getSentFriendRequests(userId);
     }
 
     public static List<Client> getFriends(String userId) throws SQLException {
@@ -85,7 +93,7 @@ public class MessageRepository {
         return FriendRepository.getSuggestedFriends(userId);
     }
 
-    public static void removeFriend(String userId, String friendId) throws SQLException {
-        FriendRepository.removeFriend(userId, friendId);
+    public static boolean removeFriend(String userId, String friendId) throws SQLException {
+        return FriendRepository.removeFriend(userId, friendId);
     }
 }

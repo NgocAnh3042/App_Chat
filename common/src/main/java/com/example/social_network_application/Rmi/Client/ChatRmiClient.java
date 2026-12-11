@@ -6,7 +6,9 @@ import com.example.social_network_application.Rmi.Api.ClientCallback;
 import com.example.social_network_application.Rmi.Dto.CommentDto;
 import com.example.social_network_application.Rmi.Dto.FriendEntryDto;
 import com.example.social_network_application.Rmi.Dto.HistoryMessageDto;
+import com.example.social_network_application.Rmi.Dto.NotificationDto;
 import com.example.social_network_application.Rmi.Dto.PostDto;
+import com.example.social_network_application.Rmi.Dto.UserProfileDto;
 import com.example.social_network_application.Rmi.Dto.UserSummaryDto;
 import com.example.social_network_application.Rmi.Security.RmiNetworkUtil;
 import com.example.social_network_application.Rmi.Security.RmiSerialFilter;
@@ -14,8 +16,19 @@ import com.example.social_network_application.Rmi.Security.TimeoutRMIClientSocke
 import com.example.social_network_application.Util.Constants;
 import com.example.social_network_application.Util.Protocol;
 
+import java.io.EOFException;
 import java.io.IOException;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
+import java.rmi.ConnectException;
+import java.rmi.ConnectIOException;
+import java.rmi.MarshalException;
+import java.rmi.NoSuchObjectException;
 import java.rmi.RemoteException;
+import java.rmi.ServerException;
+import java.rmi.StubNotFoundException;
+import java.rmi.UnknownHostException;
+import java.rmi.UnmarshalException;
 import java.rmi.registry.LocateRegistry;
 import java.rmi.registry.Registry;
 import java.rmi.server.UnicastRemoteObject;
@@ -28,11 +41,18 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Client giao tiếp Chat, Bài viết, Bạn bè và Callback realtime qua Java RMI.
+ * Client giao tiếp Chat, Bài viết, Bình luận, Thông báo, Hồ sơ, Bạn bè và Callback realtime qua Java RMI.
  */
 public class ChatRmiClient {
 
-    public record CommentPayload(String id, String username, String avatarUrl, String content, String createdAt) {}
+    public record CommentPayload(
+            String id,
+            String userId,
+            String username,
+            String avatarUrl,
+            String content,
+            String createdAt,
+            boolean hidden) {}
 
     public record PostPayload(
             String postId,
@@ -50,12 +70,29 @@ public class ChatRmiClient {
 
     public record HistoryMessage(String senderId, String msgType, byte[] content, String fileName) {}
 
+    public record NotificationItem(
+            String id,
+            String actorId,
+            String actorName,
+            String actorAvatarUrl,
+            String type,
+            String referenceId,
+            String message,
+            boolean read,
+            String createdAt) {}
+
     public interface PacketListener {
         void onFeedPosts(List<PostPayload> posts);
         void onProfilePosts(List<PostPayload> posts);
         void onPostEdited(String postId, String newContent, String newImageUrl);
         void onPostDeleted(String postId);
         void onNewComment(String postId, String commentId, String userId, String username, String avatarUrl, String content, String createdAt);
+        default void onCommentEdited(String postId, String commentId, String newContent) {}
+        default void onCommentDeleted(String postId, String commentId) {}
+        default void onCommentHiddenChanged(String postId, String commentId, boolean hidden) {}
+        default void onNotifications(List<NotificationItem> notifications) {}
+        default void onNewNotification(NotificationItem notification) {}
+        default void onProfileLoaded(UserProfileDto profile) {}
         void onFriendList(List<FriendEntry> friends);
         void onFriendStatus(String friendId, boolean isOnline);
         void onFriendAccepted(String friendId, String friendName);
@@ -64,6 +101,7 @@ public class ChatRmiClient {
         void onSuggestedFriends(List<UserSummary> users);
         void onNewFriendRequest(String requesterId, String requesterName, String requesterAvatar);
         void onFriendRequests(List<UserSummary> requests);
+        default void onSentFriendRequests(List<UserSummary> requests) {}
         void onPrivateText(String senderId, String senderName, String msg);
         void onMessageHistory(String partnerId, List<HistoryMessage> messages, boolean error);
         void onPrivateImage(String senderId, String senderName, String imageName, byte[] imageData);
@@ -75,13 +113,16 @@ public class ChatRmiClient {
         void onPublicText(String senderId, String content);
         void onPublicEmoji(String senderName, String emoji);
         void onServerError(String errMsg);
+        default void onQueryError(String command, String errorMessage) {
+            onServerError(errorMessage);
+        }
         void onConnectionLost();
     }
 
     private final PacketListener listener;
-    private ChatService chatService;
-    private String sessionToken;
-    private ClientCallbackImpl callbackImpl;
+    private volatile ChatService chatService;
+    private volatile String sessionToken;
+    private volatile ClientCallbackImpl callbackImpl;
     private ScheduledExecutorService heartbeatExecutor;
     private ExecutorService queryExecutor;
     private final AtomicBoolean connected = new AtomicBoolean(false);
@@ -154,10 +195,18 @@ public class ChatRmiClient {
         }
         queryExecutor.submit(() -> {
             try {
+                listener.onProfileLoaded(chatService.getMyProfile(sessionToken));
                 listener.onFriendList(mapFriends(chatService.getFriends(sessionToken)));
+                listener.onFriendRequests(mapUserSummaries(chatService.getFriendRequests(sessionToken)));
+                listener.onSentFriendRequests(mapUserSummaries(chatService.getSentFriendRequests(sessionToken)));
                 listener.onSuggestedFriends(mapUserSummaries(chatService.getSuggestedFriends(sessionToken)));
+                listener.onNotifications(mapNotifications(chatService.getNotifications(sessionToken)));
             } catch (Exception e) {
-                handleRemoteFailure(e);
+                if (isTransportOrSessionFailure(e)) {
+                    handleRemoteFailure(e);
+                } else {
+                    listener.onQueryError("INITIAL_HANDSHAKE", extractCleanMessage(e));
+                }
             }
         });
     }
@@ -168,7 +217,7 @@ public class ChatRmiClient {
 
     public void sendCommand(String... parts) throws IOException {
         if (!isConnected()) {
-            throw new IOException("Chưa kết nối RMI Server.");
+            throw new IOException("Mất kết nối với máy chủ.");
         }
         if (parts == null || parts.length == 0) {
             return;
@@ -176,15 +225,18 @@ public class ChatRmiClient {
         String cmd = parts[0];
         try {
             switch (cmd) {
-                case Protocol.GET_POST -> runQueryAsync(() -> {
+                case Protocol.GET_POST -> runQueryAsync(cmd, () -> {
                     List<PostDto> posts = chatService.getAllPosts(sessionToken);
                     listener.onFeedPosts(mapPosts(posts));
                 });
-                case Protocol.POST_TCN -> runQueryAsync(() -> {
+                case Protocol.POST_TCN -> runQueryAsync(cmd, () -> {
                     List<PostDto> posts = chatService.getUserPosts(sessionToken);
                     listener.onProfilePosts(mapPosts(posts));
                 });
                 case Protocol.ADD_COMMENT -> chatService.addComment(sessionToken, arg(parts, 1), arg(parts, 2));
+                case Protocol.EDIT_COMMENT -> chatService.editComment(sessionToken, arg(parts, 1), arg(parts, 2));
+                case Protocol.DELETE_COMMENT -> chatService.deleteComment(sessionToken, arg(parts, 1));
+                case Protocol.HIDE_COMMENT -> chatService.setCommentHidden(sessionToken, arg(parts, 1), Boolean.parseBoolean(arg(parts, 2)));
                 case Protocol.EDIT_POST -> chatService.editPost(sessionToken, arg(parts, 1), arg(parts, 2), arg(parts, 3));
                 case Protocol.DELETE_POST -> chatService.deletePost(sessionToken, arg(parts, 1));
                 case Protocol.MESSAGE -> chatService.sendPrivateText(sessionToken, arg(parts, 1), arg(parts, 2));
@@ -192,43 +244,102 @@ public class ChatRmiClient {
                 case Protocol.TONG_EMOJI -> chatService.sendPublicEmoji(sessionToken, arg(parts, 1));
                 case Protocol.GET_MESSAGES -> {
                     String partnerId = arg(parts, 1);
-                    runQueryAsync(() -> {
+                    runQueryAsync(cmd, () -> {
                         try {
                             List<HistoryMessageDto> history = chatService.getMessages(sessionToken, partnerId);
                             listener.onMessageHistory(partnerId, mapHistory(history), false);
                         } catch (Exception ex) {
+                            if (isTransportOrSessionFailure(ex)) {
+                                handleRemoteFailure(ex);
+                            }
                             listener.onMessageHistory(partnerId, List.of(), true);
                         }
                     });
                 }
-                case Protocol.GET_FRIENDS -> runQueryAsync(() ->
+                case Protocol.GET_FRIENDS -> runQueryAsync(cmd, () ->
                         listener.onFriendList(mapFriends(chatService.getFriends(sessionToken))));
-                case Protocol.GET_FRIEND_REQUESTS -> runQueryAsync(() ->
+                case Protocol.GET_FRIEND_REQUESTS -> runQueryAsync(cmd, () ->
                         listener.onFriendRequests(mapUserSummaries(chatService.getFriendRequests(sessionToken))));
-                case Protocol.GET_SUGGESTED_FRIENDS -> runQueryAsync(() ->
+                case Protocol.GET_SENT_FRIEND_REQUESTS -> runQueryAsync(cmd, () ->
+                        listener.onSentFriendRequests(mapUserSummaries(chatService.getSentFriendRequests(sessionToken))));
+                case Protocol.GET_SUGGESTED_FRIENDS -> runQueryAsync(cmd, () ->
                         listener.onSuggestedFriends(mapUserSummaries(chatService.getSuggestedFriends(sessionToken))));
                 case Protocol.SEARCH_USERS -> {
                     String query = arg(parts, 1);
-                    runQueryAsync(() ->
+                    runQueryAsync(cmd, () ->
                             listener.onSearchResults(mapUserSummaries(chatService.searchUsers(sessionToken, query))));
                 }
                 case Protocol.ADD_FRIEND -> chatService.addFriend(sessionToken, arg(parts, 1));
                 case Protocol.ACCEPT_FRIEND -> chatService.acceptFriend(sessionToken, arg(parts, 1));
                 case Protocol.REJECT_FRIEND -> chatService.rejectFriend(sessionToken, arg(parts, 1));
+                case Protocol.CANCEL_FRIEND_REQUEST -> chatService.cancelFriendRequest(sessionToken, arg(parts, 1));
                 case Protocol.REMOVE_FRIEND -> chatService.removeFriend(sessionToken, arg(parts, 1));
+                case Protocol.GET_NOTIFICATIONS -> runQueryAsync(cmd, () ->
+                        listener.onNotifications(mapNotifications(chatService.getNotifications(sessionToken))));
+                case Protocol.MARK_NOTIFICATION_READ -> chatService.markNotificationRead(sessionToken, arg(parts, 1));
+                case Protocol.MARK_ALL_NOTIFICATIONS_READ -> chatService.markAllNotificationsRead(sessionToken);
+                case Protocol.GET_PROFILE -> runQueryAsync(cmd, () ->
+                        listener.onProfileLoaded(chatService.getMyProfile(sessionToken)));
                 case Protocol.GET_CLIENTS -> chatService.getOnlineClients(sessionToken);
                 default -> System.err.println("[RMI CLIENT] Lệnh chưa hỗ trợ: " + cmd);
             }
         } catch (RemoteException e) {
-            handleRemoteFailure(e);
-            throw new IOException("Lỗi gọi RMI: " + e.getMessage(), e);
+            String cleanMsg = extractCleanMessage(e);
+            if (isTransportOrSessionFailure(e)) {
+                handleRemoteFailure(e);
+            }
+            throw new IOException(cleanMsg, e);
+        }
+    }
+
+    public void editComment(String commentId, String newContent) throws IOException {
+        sendCommand(Protocol.EDIT_COMMENT, commentId, newContent);
+    }
+
+    public void deleteComment(String commentId) throws IOException {
+        sendCommand(Protocol.DELETE_COMMENT, commentId);
+    }
+
+    public void setCommentHidden(String commentId, boolean hidden) throws IOException {
+        sendCommand(Protocol.HIDE_COMMENT, commentId, String.valueOf(hidden));
+    }
+
+    public UserProfileDto getMyProfile() throws IOException {
+        if (!isConnected()) {
+            throw new IOException("Mất kết nối với máy chủ.");
+        }
+        try {
+            return chatService.getMyProfile(sessionToken);
+        } catch (RemoteException e) {
+            String cleanMsg = extractCleanMessage(e);
+            if (isTransportOrSessionFailure(e)) {
+                handleRemoteFailure(e);
+            }
+            throw new IOException(cleanMsg, e);
+        }
+    }
+
+    public UserProfileDto updateMyProfile(UserProfileDto profileUpdate) throws IOException {
+        if (!isConnected()) {
+            throw new IOException("Mất kết nối với máy chủ.");
+        }
+        try {
+            UserProfileDto updated = chatService.updateMyProfile(sessionToken, profileUpdate);
+            listener.onProfileLoaded(updated);
+            return updated;
+        } catch (RemoteException e) {
+            String cleanMsg = extractCleanMessage(e);
+            if (isTransportOrSessionFailure(e)) {
+                handleRemoteFailure(e);
+            }
+            throw new IOException(cleanMsg, e);
         }
     }
 
     public void sendMedia(boolean sendPublic, String publicCommand, String privateCommand,
                           String targetId, String fileName, byte[] data) throws IOException {
         if (!isConnected()) {
-            throw new IOException("Chưa kết nối RMI Server.");
+            throw new IOException("Mất kết nối với máy chủ.");
         }
         try {
             if (sendPublic) {
@@ -247,48 +358,113 @@ public class ChatRmiClient {
                 }
             }
         } catch (RemoteException e) {
-            handleRemoteFailure(e);
-            throw new IOException("Lỗi gửi media qua RMI: " + e.getMessage(), e);
+            String cleanMsg = extractCleanMessage(e);
+            if (isTransportOrSessionFailure(e)) {
+                handleRemoteFailure(e);
+            }
+            throw new IOException(cleanMsg, e);
         }
     }
 
     public void sendPost(String idUser, String nameUser, String avatarUrl, String content, String picture, String time)
             throws IOException {
         if (!isConnected()) {
-            throw new IOException("Chưa kết nối RMI Server.");
+            throw new IOException("Mất kết nối với máy chủ.");
         }
         try {
             chatService.addPost(sessionToken, content, picture);
             List<PostDto> userPosts = chatService.getUserPosts(sessionToken);
             listener.onProfilePosts(mapPosts(userPosts));
+            List<PostDto> feedPosts = chatService.getAllPosts(sessionToken);
+            listener.onFeedPosts(mapPosts(feedPosts));
         } catch (RemoteException e) {
-            handleRemoteFailure(e);
-            throw new IOException("Lỗi đăng bài qua RMI: " + e.getMessage(), e);
+            String cleanMsg = extractCleanMessage(e);
+            if (isTransportOrSessionFailure(e)) {
+                handleRemoteFailure(e);
+            }
+            throw new IOException(cleanMsg, e);
         }
     }
 
     public void disconnect() {
         boolean wasConnected = connected.getAndSet(false);
         stopExecutors();
-        try {
-            if (wasConnected && chatService != null && sessionToken != null) {
-                chatService.disconnect(sessionToken);
+        ChatService svc = chatService;
+        String token = sessionToken;
+        unexportCallbackQuietly();
+        chatService = null;
+        sessionToken = null;
+        if (wasConnected && svc != null && token != null) {
+            try {
+                svc.disconnect(token);
+            } catch (Exception ignored) {
             }
-        } catch (Exception ignored) {
-        } finally {
-            unexportCallbackQuietly();
-            chatService = null;
-            sessionToken = null;
         }
     }
 
-    private void runQueryAsync(RemoteRunnable task) {
+    public static boolean isTransportOrSessionFailure(Throwable throwable) {
+        if (throwable == null) {
+            return false;
+        }
+        Throwable cur = throwable;
+        while (cur != null) {
+            String msg = cur.getMessage();
+            if (msg != null && (msg.contains("Phiên đăng nhập không hợp lệ") || msg.contains("đã hết hạn"))) {
+                return true;
+            }
+            if (cur instanceof ConnectException
+                    || cur instanceof ConnectIOException
+                    || cur instanceof UnknownHostException
+                    || cur instanceof NoSuchObjectException
+                    || cur instanceof StubNotFoundException
+                    || cur instanceof MarshalException
+                    || cur instanceof UnmarshalException
+                    || cur instanceof SocketException
+                    || cur instanceof SocketTimeoutException
+                    || cur instanceof EOFException) {
+                return true;
+            }
+            cur = cur.getCause();
+        }
+        if (throwable instanceof ServerException) {
+            return false;
+        }
+        return throwable instanceof RemoteException;
+    }
+
+    public static String extractCleanMessage(Throwable throwable) {
+        if (throwable == null) {
+            return "Lỗi kết nối máy chủ.";
+        }
+        Throwable cur = throwable;
+        while (cur instanceof ServerException && cur.getCause() != null) {
+            cur = cur.getCause();
+        }
+        String msg = cur.getMessage();
+        if (msg == null || msg.isBlank()) {
+            return "Lỗi xử lý từ máy chủ.";
+        }
+        int nestedIdx = msg.indexOf("; nested exception is:");
+        if (nestedIdx > 0) {
+            msg = msg.substring(0, nestedIdx).trim();
+        }
+        if (msg.isBlank()) {
+            return "Lỗi xử lý từ máy chủ.";
+        }
+        return msg;
+    }
+
+    private void runQueryAsync(String command, RemoteRunnable task) {
         if (queryExecutor != null && !queryExecutor.isShutdown()) {
             queryExecutor.submit(() -> {
                 try {
                     task.run();
                 } catch (Exception e) {
-                    handleRemoteFailure(e);
+                    if (isTransportOrSessionFailure(e)) {
+                        handleRemoteFailure(e);
+                    } else {
+                        listener.onQueryError(command, extractCleanMessage(e));
+                    }
                 }
             });
         }
@@ -306,7 +482,9 @@ public class ChatRmiClient {
         try {
             chatService.ping(sessionToken);
         } catch (Exception e) {
-            handleRemoteFailure(e);
+            if (isTransportOrSessionFailure(e)) {
+                handleRemoteFailure(e);
+            }
         }
     }
 
@@ -353,7 +531,10 @@ public class ChatRmiClient {
         for (PostDto p : posts) {
             List<CommentPayload> comments = new ArrayList<>(p.comments().size());
             for (CommentDto c : p.comments()) {
-                comments.add(new CommentPayload(c.id(), c.username(), c.avatarUrl(), c.content(), c.createdAt()));
+                comments.add(new CommentPayload(
+                        c.id(), c.userId(), c.username(), c.avatarUrl(),
+                        c.content(), c.createdAt(), c.hidden()
+                ));
             }
             out.add(new PostPayload(
                     p.postId(), p.authorId(), p.username(), p.avatarUrl(),
@@ -387,10 +568,25 @@ public class ChatRmiClient {
         return out;
     }
 
+    private static List<NotificationItem> mapNotifications(List<NotificationDto> items) {
+        if (items == null) return List.of();
+        List<NotificationItem> out = new ArrayList<>(items.size());
+        for (NotificationDto n : items) {
+            out.add(mapNotification(n));
+        }
+        return out;
+    }
+
+    private static NotificationItem mapNotification(NotificationDto n) {
+        return new NotificationItem(
+                n.id(), n.actorId(), n.actorName(), n.actorAvatarUrl(),
+                n.type(), n.referenceId(), n.message(), n.read(), n.createdAt()
+        );
+    }
+
     private final class ClientCallbackImpl implements ClientCallback {
         @Override
         public void ping() throws RemoteException {
-            // Phản hồi kiểm tra kết nối từ Server
         }
 
         @Override
@@ -406,6 +602,28 @@ public class ChatRmiClient {
         @Override
         public void onNewComment(CommentDto c) throws RemoteException {
             listener.onNewComment(c.postId(), c.id(), c.userId(), c.username(), c.avatarUrl(), c.content(), c.createdAt());
+        }
+
+        @Override
+        public void onCommentEdited(String postId, String commentId, String newContent) throws RemoteException {
+            listener.onCommentEdited(postId, commentId, newContent);
+        }
+
+        @Override
+        public void onCommentDeleted(String postId, String commentId) throws RemoteException {
+            listener.onCommentDeleted(postId, commentId);
+        }
+
+        @Override
+        public void onCommentHiddenChanged(String postId, String commentId, boolean hidden) throws RemoteException {
+            listener.onCommentHiddenChanged(postId, commentId, hidden);
+        }
+
+        @Override
+        public void onNewNotification(NotificationDto notification) throws RemoteException {
+            if (notification != null) {
+                listener.onNewNotification(mapNotification(notification));
+            }
         }
 
         @Override

@@ -6,12 +6,15 @@ import com.example.social_network_application.Rmi.Api.ClientCallback;
 import com.example.social_network_application.Rmi.Client.ChatRmiClient;
 import com.example.social_network_application.Rmi.Client.ChatRmiClient.FriendEntry;
 import com.example.social_network_application.Rmi.Client.ChatRmiClient.HistoryMessage;
+import com.example.social_network_application.Rmi.Client.ChatRmiClient.NotificationItem;
 import com.example.social_network_application.Rmi.Client.ChatRmiClient.PacketListener;
 import com.example.social_network_application.Rmi.Client.ChatRmiClient.PostPayload;
 import com.example.social_network_application.Rmi.Client.ChatRmiClient.UserSummary;
 import com.example.social_network_application.Rmi.Client.RmiAuthClient;
 import com.example.social_network_application.Rmi.Client.RmiAuthClient.AuthResult;
 import com.example.social_network_application.Rmi.Dto.CommentDto;
+import com.example.social_network_application.Rmi.Dto.NotificationDto;
+import com.example.social_network_application.Rmi.Dto.UserProfileDto;
 import com.example.social_network_application.Rmi.Security.RmiSerialFilter;
 import com.example.social_network_application.Rmi.Security.TimeoutRMIClientSocketFactory;
 import com.example.social_network_application.Server.Repository.AuthRepository;
@@ -120,6 +123,11 @@ class MessagingRmiIntegrationTest {
                 ps.setInt(1, maxPostIdBefore);
                 ps.executeUpdate();
             }
+            try (PreparedStatement ps = conn.prepareStatement("DELETE FROM notifications WHERE user_id > ? OR actor_id > ?")) {
+                ps.setInt(1, maxUserIdBefore);
+                ps.setInt(2, maxUserIdBefore);
+                ps.executeUpdate();
+            }
             try (PreparedStatement ps = conn.prepareStatement("DELETE FROM users WHERE id > ?")) {
                 ps.setInt(1, maxUserIdBefore);
                 ps.executeUpdate();
@@ -156,6 +164,13 @@ class MessagingRmiIntegrationTest {
         final BlockingQueue<String> editedPosts = new LinkedBlockingQueue<>();
         final BlockingQueue<String> deletedPosts = new LinkedBlockingQueue<>();
         final BlockingQueue<String> newComments = new LinkedBlockingQueue<>();
+        final BlockingQueue<String> newCommentIds = new LinkedBlockingQueue<>();
+        final BlockingQueue<String> editedComments = new LinkedBlockingQueue<>();
+        final BlockingQueue<String> deletedComments = new LinkedBlockingQueue<>();
+        final BlockingQueue<String> hiddenCommentEvents = new LinkedBlockingQueue<>();
+        final BlockingQueue<List<NotificationItem>> notificationLists = new LinkedBlockingQueue<>();
+        final BlockingQueue<NotificationItem> newNotifications = new LinkedBlockingQueue<>();
+        final BlockingQueue<UserProfileDto> loadedProfiles = new LinkedBlockingQueue<>();
         final BlockingQueue<String> friendStatuses = new LinkedBlockingQueue<>();
         final BlockingQueue<String> friendRequestsReceived = new LinkedBlockingQueue<>();
         final BlockingQueue<String> friendAcceptedEvents = new LinkedBlockingQueue<>();
@@ -164,6 +179,7 @@ class MessagingRmiIntegrationTest {
         final BlockingQueue<List<UserSummary>> searchResults = new LinkedBlockingQueue<>();
         final BlockingQueue<List<UserSummary>> suggestedFriends = new LinkedBlockingQueue<>();
         final BlockingQueue<List<UserSummary>> friendRequestLists = new LinkedBlockingQueue<>();
+        final BlockingQueue<List<UserSummary>> sentFriendRequestLists = new LinkedBlockingQueue<>();
         final BlockingQueue<String> serverErrors = new LinkedBlockingQueue<>();
 
         @Override public void onFeedPosts(List<PostPayload> posts) { feedPosts.offer(posts); }
@@ -173,8 +189,21 @@ class MessagingRmiIntegrationTest {
         }
         @Override public void onPostDeleted(String postId) { deletedPosts.offer(postId); }
         @Override public void onNewComment(String postId, String commentId, String userId, String username, String avatarUrl, String content, String createdAt) {
+            newCommentIds.offer(commentId);
             newComments.offer(postId + "|" + username + "|" + content);
         }
+        @Override public void onCommentEdited(String postId, String commentId, String newContent) {
+            editedComments.offer(postId + "|" + commentId + "|" + newContent);
+        }
+        @Override public void onCommentDeleted(String postId, String commentId) {
+            deletedComments.offer(postId + "|" + commentId);
+        }
+        @Override public void onCommentHiddenChanged(String postId, String commentId, boolean hidden) {
+            hiddenCommentEvents.offer(postId + "|" + commentId + "|" + hidden);
+        }
+        @Override public void onNotifications(List<NotificationItem> items) { notificationLists.offer(items); }
+        @Override public void onNewNotification(NotificationItem item) { newNotifications.offer(item); }
+        @Override public void onProfileLoaded(UserProfileDto profile) { loadedProfiles.offer(profile); }
         @Override public void onFriendList(List<FriendEntry> friends) { friendLists.offer(friends); }
         @Override public void onFriendStatus(String friendId, boolean isOnline) {
             friendStatuses.offer(friendId + ":" + isOnline);
@@ -191,6 +220,7 @@ class MessagingRmiIntegrationTest {
             friendRequestsReceived.offer(requesterId + ":" + requesterName);
         }
         @Override public void onFriendRequests(List<UserSummary> requests) { friendRequestLists.offer(requests); }
+        @Override public void onSentFriendRequests(List<UserSummary> requests) { sentFriendRequestLists.offer(requests); }
         @Override public void onPrivateText(String senderId, String senderName, String msg) {
             privateTexts.offer(senderId + "|" + senderName + "|" + msg);
         }
@@ -328,6 +358,24 @@ class MessagingRmiIntegrationTest {
         assertEquals(aliceId + ":" + aliceAuth.user().username(),
                 bob.listener.friendRequestsReceived.poll(5, TimeUnit.SECONDS));
 
+        // Kiểm tra lời mời đã gửi + thu hồi + chặn acceptFriend trái phép
+        alice.client.sendCommand(Protocol.GET_SENT_FRIEND_REQUESTS);
+        List<UserSummary> sentReqs = alice.listener.sentFriendRequestLists.poll(5, TimeUnit.SECONDS);
+        assertNotNull(sentReqs);
+        assertTrue(sentReqs.stream().anyMatch(u -> u.id().equals(bobId)));
+
+        alice.client.sendCommand(Protocol.CANCEL_FRIEND_REQUEST, bobId);
+        List<UserSummary> afterCancelReqs = bob.listener.friendRequestLists.poll(5, TimeUnit.SECONDS);
+        assertNotNull(afterCancelReqs);
+        assertTrue(afterCancelReqs.stream().noneMatch(u -> u.id().equals(aliceId)));
+        assertThrows(java.io.IOException.class, () -> bob.client.sendCommand(Protocol.ACCEPT_FRIEND, aliceId));
+        assertTrue(bob.client.isConnected());
+
+        // Gửi lại lời mời và chấp nhận
+        alice.client.sendCommand(Protocol.ADD_FRIEND, bobId);
+        assertEquals(aliceId + ":" + aliceAuth.user().username(),
+                bob.listener.friendRequestsReceived.poll(5, TimeUnit.SECONDS));
+
         bob.client.sendCommand(Protocol.GET_FRIEND_REQUESTS);
         List<UserSummary> reqs = bob.listener.friendRequestLists.poll(5, TimeUnit.SECONDS);
         assertNotNull(reqs);
@@ -357,6 +405,13 @@ class MessagingRmiIntegrationTest {
         assertEquals(postId + "|" + bobAuth.user().username() + "|Hay qua",
                 alice.listener.newComments.poll(5, TimeUnit.SECONDS));
 
+        // Kiểm tra phân quyền server: Bob không thể sửa hoặc xóa bài viết của Alice
+        assertThrows(java.io.IOException.class,
+                () -> bob.client.sendCommand(Protocol.EDIT_POST, postId, "Hack edit", ""));
+        assertThrows(java.io.IOException.class,
+                () -> bob.client.sendCommand(Protocol.DELETE_POST, postId));
+        assertTrue(bob.client.isConnected());
+
         alice.client.sendCommand(Protocol.EDIT_POST, postId, "RMI Post Edited", "");
         assertEquals(postId + "|RMI Post Edited|", bob.listener.editedPosts.poll(5, TimeUnit.SECONDS));
 
@@ -367,6 +422,143 @@ class MessagingRmiIntegrationTest {
         alice.client.sendCommand(Protocol.REMOVE_FRIEND, bobId);
         assertEquals(aliceId + ":" + aliceAuth.user().username(),
                 bob.listener.friendRemovedEvents.poll(5, TimeUnit.SECONDS));
+    }
+
+    @Test
+    void commentPermissionsNotificationsAndProfileUpdateEndToEnd() throws Exception {
+        AuthResult aliceAuth = createUser("rmiprmA");
+        AuthResult bobAuth = createUser("rmiprmB");
+        AuthResult charlieAuth = createUser("rmiprmC");
+        String aliceId = aliceAuth.user().id();
+        String bobId = bobAuth.user().id();
+
+        TestPeer alice = connectPeer(aliceAuth.sessionToken());
+        TestPeer bob = connectPeer(bobAuth.sessionToken());
+        TestPeer charlie = connectPeer(charlieAuth.sessionToken());
+
+        // Alice đăng bài
+        alice.client.sendPost(aliceId, aliceAuth.user().username(), "", "Post phan quyen", "", "now");
+        List<PostPayload> ownPosts = alice.listener.profilePosts.poll(5, TimeUnit.SECONDS);
+        assertNotNull(ownPosts);
+        assertFalse(ownPosts.isEmpty());
+        String postId = ownPosts.get(0).postId();
+
+        alice.listener.newNotifications.clear();
+        alice.listener.newCommentIds.clear();
+
+        // Bob bình luận -> Alice nhận bình luận realtime + thông báo mới
+        bob.client.sendCommand(Protocol.ADD_COMMENT, postId, "Binh luan ban dau");
+        String commentId1 = alice.listener.newCommentIds.poll(5, TimeUnit.SECONDS);
+        assertNotNull(commentId1);
+        assertFalse(commentId1.isBlank());
+
+        NotificationItem commentNotif = alice.listener.newNotifications.poll(5, TimeUnit.SECONDS);
+        assertNotNull(commentNotif);
+        assertEquals(Protocol.NOTIF_POST_COMMENT, commentNotif.type());
+        assertEquals(bobId, commentNotif.actorId());
+        assertEquals(postId, commentNotif.referenceId());
+        assertFalse(commentNotif.read());
+
+        alice.client.sendCommand(Protocol.GET_NOTIFICATIONS);
+        List<NotificationItem> aliceNotifs = alice.listener.notificationLists.poll(5, TimeUnit.SECONDS);
+        assertNotNull(aliceNotifs);
+        assertTrue(aliceNotifs.stream().anyMatch(n -> n.id().equals(commentNotif.id()) && !n.read()));
+
+        alice.client.sendCommand(Protocol.MARK_NOTIFICATION_READ, commentNotif.id());
+        alice.client.sendCommand(Protocol.GET_NOTIFICATIONS);
+        List<NotificationItem> aliceNotifsAfterRead = alice.listener.notificationLists.poll(5, TimeUnit.SECONDS);
+        assertNotNull(aliceNotifsAfterRead);
+        assertTrue(aliceNotifsAfterRead.stream().anyMatch(n -> n.id().equals(commentNotif.id()) && n.read()));
+
+        // Phân quyền sửa/ẩn/xóa bình luận trên server
+        assertThrows(java.io.IOException.class, () -> alice.client.editComment(commentId1, "Chu bai sua cmt"));
+        assertThrows(java.io.IOException.class, () -> bob.client.setCommentHidden(commentId1, true));
+        assertThrows(java.io.IOException.class, () -> charlie.client.editComment(commentId1, "Nguoi la sua"));
+        assertThrows(java.io.IOException.class, () -> charlie.client.setCommentHidden(commentId1, true));
+        assertThrows(java.io.IOException.class, () -> charlie.client.deleteComment(commentId1));
+        assertTrue(alice.client.isConnected());
+        assertTrue(bob.client.isConnected());
+        assertTrue(charlie.client.isConnected());
+
+        // Người bình luận chỉnh sửa bình luận của chính mình
+        bob.client.editComment(commentId1, "Binh luan da chinh sua");
+        assertEquals(postId + "|" + commentId1 + "|Binh luan da chinh sua",
+                alice.listener.editedComments.poll(5, TimeUnit.SECONDS));
+
+        // Chủ bài viết ẩn và hiện lại bình luận + Bob nhận thông báo khi bị ẩn
+        bob.listener.newNotifications.clear();
+        alice.client.setCommentHidden(commentId1, true);
+        assertEquals(postId + "|" + commentId1 + "|true",
+                bob.listener.hiddenCommentEvents.poll(5, TimeUnit.SECONDS));
+        NotificationItem hiddenNotif = bob.listener.newNotifications.poll(5, TimeUnit.SECONDS);
+        assertNotNull(hiddenNotif);
+        assertEquals(Protocol.NOTIF_COMMENT_HIDDEN, hiddenNotif.type());
+
+        alice.client.sendCommand(Protocol.GET_POST);
+        List<PostPayload> postsWhileHidden = alice.listener.feedPosts.poll(5, TimeUnit.SECONDS);
+        assertNotNull(postsWhileHidden);
+        PostPayload targetPost = postsWhileHidden.stream().filter(p -> p.postId().equals(postId)).findFirst().orElseThrow();
+        assertTrue(targetPost.comments().stream().anyMatch(c -> c.id().equals(commentId1) && c.hidden()));
+
+        alice.client.setCommentHidden(commentId1, false);
+        assertEquals(postId + "|" + commentId1 + "|false",
+                bob.listener.hiddenCommentEvents.poll(5, TimeUnit.SECONDS));
+
+        // Chủ bài viết xóa bình luận của người khác -> Bob nhận realtime delete + thông báo
+        bob.listener.newNotifications.clear();
+        alice.client.deleteComment(commentId1);
+        assertEquals(postId + "|" + commentId1, bob.listener.deletedComments.poll(5, TimeUnit.SECONDS));
+        NotificationItem deletedNotif = bob.listener.newNotifications.poll(5, TimeUnit.SECONDS);
+        assertNotNull(deletedNotif);
+        assertEquals(Protocol.NOTIF_COMMENT_DELETED, deletedNotif.type());
+
+        bob.client.sendCommand(Protocol.MARK_ALL_NOTIFICATIONS_READ);
+        bob.client.sendCommand(Protocol.GET_NOTIFICATIONS);
+        List<NotificationItem> bobNotifsRead = bob.listener.notificationLists.poll(5, TimeUnit.SECONDS);
+        assertNotNull(bobNotifsRead);
+        assertTrue(bobNotifsRead.stream().allMatch(NotificationItem::read));
+
+        // Người bình luận xóa chính bình luận của bản thân
+        alice.listener.newCommentIds.clear();
+        bob.client.sendCommand(Protocol.ADD_COMMENT, postId, "Se tu xoa");
+        String commentId2 = alice.listener.newCommentIds.poll(5, TimeUnit.SECONDS);
+        assertNotNull(commentId2);
+        bob.client.deleteComment(commentId2);
+        assertEquals(postId + "|" + commentId2, alice.listener.deletedComments.poll(5, TimeUnit.SECONDS));
+
+        // Cập nhật hồ sơ cá nhân & tùy chọn hiển thị
+        UserProfileDto currentProfile = alice.client.getMyProfile();
+        assertNotNull(currentProfile);
+        UserProfileDto updated = alice.client.updateMyProfile(new UserProfileDto(
+                aliceId,
+                aliceAuth.user().username(),
+                aliceAuth.user().email(),
+                "",
+                "Alice Ten Moi",
+                "Lap trinh JavaFX",
+                "0909123456",
+                "Ha Noi",
+                false,
+                true,
+                true,
+                false
+        ));
+        assertNotNull(updated);
+        assertEquals("Alice Ten Moi", updated.displayName());
+        assertFalse(updated.showEmail());
+        assertTrue(updated.showBio());
+        assertTrue(updated.showPhone());
+        assertFalse(updated.showLocation());
+
+        UserProfileDto reloaded = alice.client.getMyProfile();
+        assertEquals("Alice Ten Moi", reloaded.displayName());
+        assertEquals("Lap trinh JavaFX", reloaded.bio());
+        assertEquals("0909123456", reloaded.phone());
+        assertEquals("Ha Noi", reloaded.location());
+        assertFalse(reloaded.showEmail());
+        assertTrue(reloaded.showBio());
+        assertTrue(reloaded.showPhone());
+        assertFalse(reloaded.showLocation());
     }
 
     @Test
@@ -419,7 +611,7 @@ class MessagingRmiIntegrationTest {
         assertFalse(svc.registerSession("invalid-token-xyz", null));
 
         byte[] over10Mb = new byte[(int) Constants.MAX_FILE_SIZE + 1];
-        svc.sendPublicFile(aliceAuth.sessionToken(), "huge.bin", over10Mb);
+        assertThrows(RemoteException.class, () -> svc.sendPublicFile(aliceAuth.sessionToken(), "huge.bin", over10Mb));
         String err = alice.listener.serverErrors.poll(5, TimeUnit.SECONDS);
         assertNotNull(err);
         assertTrue(err.contains("10MB"));
@@ -444,6 +636,10 @@ class MessagingRmiIntegrationTest {
         @Override public void onPostEdited(String postId, String newContent, String newImageUrl) {}
         @Override public void onPostDeleted(String postId) {}
         @Override public void onNewComment(CommentDto comment) {}
+        @Override public void onCommentEdited(String postId, String commentId, String newContent) {}
+        @Override public void onCommentDeleted(String postId, String commentId) {}
+        @Override public void onCommentHiddenChanged(String postId, String commentId, boolean hidden) {}
+        @Override public void onNewNotification(NotificationDto notification) {}
         @Override public void onFriendList(List<com.example.social_network_application.Rmi.Dto.FriendEntryDto> friends) {}
         @Override public void onFriendStatus(String friendId, boolean isOnline) {}
         @Override public void onFriendAccepted(String friendId, String friendName) {}

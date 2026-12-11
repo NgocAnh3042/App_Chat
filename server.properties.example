@@ -1,4 +1,5 @@
 # Sao chep file nay thanh server.properties (dat tai thu muc goc du an hoac thu muc chay Server).
+# Khong commit file server.properties chua mat khau that len Git.
 #
 # Thu tu tim server.properties (dung file dau tien tim thay):
 #   1. Tham so JVM: -Dwavetalk.server.config=<duong_dan_file>
@@ -15,9 +16,24 @@
 # neu can ghi de nhanh trong IntelliJ chi can them 1 dong VM option:
 #   -Dwavetalk.uploads.dir=C:/WaveTalk/uploads
 
+# Cau hinh Java RMI
 rmi.registry.port=1099
 rmi.export.port=1100
 # Ghi de IP LAN ma Server quang ba trong RMI stub (bo trong de Server tu chon IPv4 LAN)
 # rmi.hostname=192.168.1.10
+
 # Thu muc luu anh bai viet va avatar (dat duong dan tuyet doi de khong phu thuoc thu muc chay Server)
 # uploads.dir=C:/WaveTalk/uploads
+
+# Cau hinh co so du lieu MySQL (hoac dung bien moi truong WAVETALK_DB_URL / WAVETALK_DB_USER / WAVETALK_DB_PASSWORD)
+# db.url=jdbc:mysql://localhost:3306/wavetalk?useUnicode=true&characterEncoding=UTF-8
+# db.user=root
+# db.password=
+
+# Cau hinh SMTP gui OTP quen mat khau (hoac dung bien moi truong WAVETALK_MAIL_SMTP_USERNAME / WAVETALK_MAIL_SMTP_PASSWORD)
+# mail.smtp.host=smtp.gmail.com
+# mail.smtp.port=587
+# mail.smtp.username=your-email@gmail.com
+# mail.smtp.password=your-app-password
+# mail.smtp.auth=true
+# mail.smtp.starttls.enable=true

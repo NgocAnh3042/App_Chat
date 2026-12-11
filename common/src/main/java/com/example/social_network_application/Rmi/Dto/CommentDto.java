@@ -10,7 +10,19 @@ public record CommentDto(
         String username,
         String avatarUrl,
         String content,
-        String createdAt) implements Serializable {
+        String createdAt,
+        boolean hidden) implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
+
+    public CommentDto(
+            String id,
+            String postId,
+            String userId,
+            String username,
+            String avatarUrl,
+            String content,
+            String createdAt) {
+        this(id, postId, userId, username, avatarUrl, content, createdAt, false);
+    }
 }

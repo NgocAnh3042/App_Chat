@@ -2,7 +2,9 @@ package com.example.social_network_application.Rmi.Api;
 
 import com.example.social_network_application.Rmi.Dto.FriendEntryDto;
 import com.example.social_network_application.Rmi.Dto.HistoryMessageDto;
+import com.example.social_network_application.Rmi.Dto.NotificationDto;
 import com.example.social_network_application.Rmi.Dto.PostDto;
+import com.example.social_network_application.Rmi.Dto.UserProfileDto;
 import com.example.social_network_application.Rmi.Dto.UserSummaryDto;
 
 import java.rmi.Remote;
@@ -41,6 +43,8 @@ public interface ChatService extends Remote {
 
     List<UserSummaryDto> getFriendRequests(String sessionToken) throws RemoteException;
 
+    List<UserSummaryDto> getSentFriendRequests(String sessionToken) throws RemoteException;
+
     List<UserSummaryDto> searchUsers(String sessionToken, String query) throws RemoteException;
 
     List<UserSummaryDto> getSuggestedFriends(String sessionToken) throws RemoteException;
@@ -53,6 +57,8 @@ public interface ChatService extends Remote {
 
     void rejectFriend(String sessionToken, String requesterId) throws RemoteException;
 
+    void cancelFriendRequest(String sessionToken, String targetId) throws RemoteException;
+
     void removeFriend(String sessionToken, String friendId) throws RemoteException;
 
     List<PostDto> getAllPosts(String sessionToken) throws RemoteException;
@@ -63,7 +69,23 @@ public interface ChatService extends Remote {
 
     void addComment(String sessionToken, String postId, String content) throws RemoteException;
 
+    void editComment(String sessionToken, String commentId, String newContent) throws RemoteException;
+
+    void deleteComment(String sessionToken, String commentId) throws RemoteException;
+
+    void setCommentHidden(String sessionToken, String commentId, boolean hidden) throws RemoteException;
+
     void editPost(String sessionToken, String postId, String newContent, String newImageUrl) throws RemoteException;
 
     void deletePost(String sessionToken, String postId) throws RemoteException;
+
+    List<NotificationDto> getNotifications(String sessionToken) throws RemoteException;
+
+    void markNotificationRead(String sessionToken, String notificationId) throws RemoteException;
+
+    void markAllNotificationsRead(String sessionToken) throws RemoteException;
+
+    UserProfileDto getMyProfile(String sessionToken) throws RemoteException;
+
+    UserProfileDto updateMyProfile(String sessionToken, UserProfileDto profileUpdate) throws RemoteException;
 }

@@ -9,6 +9,7 @@ import javafx.scene.layout.VBox;
 import java.io.IOException;
 import java.net.Socket;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -19,12 +20,43 @@ public class Xu_Ly_SK {
     public Xu_Ly_SK(Socket socket) throws IOException {
     }
 
-    public record CommentItem(String id, String userId, String username, String avatarUrl, String content, String createdAt) {}
+    public record CommentItem(String id, String userId, String username, String avatarUrl, String content, String createdAt, boolean hidden) {
+        public CommentItem(String id, String userId, String username, String avatarUrl, String content, String createdAt) {
+            this(id, userId, username, avatarUrl, content, createdAt, false);
+        }
+    }
 
     public interface PostActions {
         void onSendComment(String postId, String content);
         void onEditPost(String postId, String newContent, String newImageUrl);
         void onDeletePost(String postId);
+
+        default void onSendComment(String postId, String content, Runnable onSuccess, Consumer<String> onError) {
+            onSendComment(postId, content);
+            if (onSuccess != null) onSuccess.run();
+        }
+
+        default void onEditPost(String postId, String newContent, String newImageUrl, Runnable onSuccess, Consumer<String> onError) {
+            onEditPost(postId, newContent, newImageUrl);
+            if (onSuccess != null) onSuccess.run();
+        }
+
+        default void onDeletePost(String postId, Runnable onSuccess, Consumer<String> onError) {
+            onDeletePost(postId);
+            if (onSuccess != null) onSuccess.run();
+        }
+
+        default void onEditComment(String commentId, String newContent, Runnable onSuccess, Consumer<String> onError) {
+            if (onSuccess != null) onSuccess.run();
+        }
+
+        default void onDeleteComment(String commentId, Runnable onSuccess, Consumer<String> onError) {
+            if (onSuccess != null) onSuccess.run();
+        }
+
+        default void onToggleHideComment(String commentId, boolean hidden, Runnable onSuccess, Consumer<String> onError) {
+            if (onSuccess != null) onSuccess.run();
+        }
     }
 
     public static class PostViewHandle {
@@ -61,6 +93,18 @@ public class Xu_Ly_SK {
         public void addComment(CommentItem item, boolean autoExpand) {
             delegate.addComment(toFactoryComment(item), autoExpand);
         }
+
+        public void editComment(String commentId, String newContent) {
+            delegate.editComment(commentId, newContent);
+        }
+
+        public void removeComment(String commentId) {
+            delegate.removeComment(commentId);
+        }
+
+        public void setCommentHidden(String commentId, boolean hidden) {
+            delegate.setCommentHidden(commentId, hidden);
+        }
     }
 
     private static PostCardFactory.CommentItem toFactoryComment(CommentItem item) {
@@ -70,7 +114,8 @@ public class Xu_Ly_SK {
                 item.username(),
                 item.avatarUrl(),
                 item.content(),
-                item.createdAt()
+                item.createdAt(),
+                item.hidden()
         );
     }
 
@@ -107,6 +152,36 @@ public class Xu_Ly_SK {
             @Override
             public void onDeletePost(String pId) {
                 actions.onDeletePost(pId);
+            }
+
+            @Override
+            public void onSendComment(String pId, String content, Runnable onSuccess, Consumer<String> onError) {
+                actions.onSendComment(pId, content, onSuccess, onError);
+            }
+
+            @Override
+            public void onEditPost(String pId, String newContent, String newImageUrl, Runnable onSuccess, Consumer<String> onError) {
+                actions.onEditPost(pId, newContent, newImageUrl, onSuccess, onError);
+            }
+
+            @Override
+            public void onDeletePost(String pId, Runnable onSuccess, Consumer<String> onError) {
+                actions.onDeletePost(pId, onSuccess, onError);
+            }
+
+            @Override
+            public void onEditComment(String commentId, String newContent, Runnable onSuccess, Consumer<String> onError) {
+                actions.onEditComment(commentId, newContent, onSuccess, onError);
+            }
+
+            @Override
+            public void onDeleteComment(String commentId, Runnable onSuccess, Consumer<String> onError) {
+                actions.onDeleteComment(commentId, onSuccess, onError);
+            }
+
+            @Override
+            public void onToggleHideComment(String commentId, boolean hidden, Runnable onSuccess, Consumer<String> onError) {
+                actions.onToggleHideComment(commentId, hidden, onSuccess, onError);
             }
         };
 

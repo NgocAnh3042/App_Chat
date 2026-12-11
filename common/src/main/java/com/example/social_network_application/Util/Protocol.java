@@ -46,17 +46,36 @@ public final class Protocol {
     public static final String GET_CLIENTS = "GET_CLIENTS";
     public static final String GET_FRIENDS = "GET_FRIENDS";
     public static final String GET_FRIEND_REQUESTS = "GET_FRIEND_REQUESTS";
+    public static final String GET_SENT_FRIEND_REQUESTS = "GET_SENT_FRIEND_REQUESTS";
     public static final String SEARCH_USERS = "SEARCH_USERS";
     public static final String GET_SUGGESTED_FRIENDS = "GET_SUGGESTED_FRIENDS";
     public static final String ADD_FRIEND = "ADD_FRIEND";
     public static final String ACCEPT_FRIEND = "ACCEPT_FRIEND";
     public static final String REJECT_FRIEND = "REJECT_FRIEND";
+    public static final String CANCEL_FRIEND_REQUEST = "CANCEL_FRIEND_REQUEST";
     public static final String REMOVE_FRIEND = "REMOVE_FRIEND";
 
     // Bài viết & bình luận
     public static final String GET_POST = "GET_POST";
     public static final String POST_TCN = "POST_TCN";
     public static final String ADD_COMMENT = "ADD_COMMENT";
+    public static final String EDIT_COMMENT = "EDIT_COMMENT";
+    public static final String DELETE_COMMENT = "DELETE_COMMENT";
+    public static final String HIDE_COMMENT = "HIDE_COMMENT";
     public static final String EDIT_POST = "EDIT_POST";
     public static final String DELETE_POST = "DELETE_POST";
+
+    // Thông báo & hồ sơ cá nhân
+    public static final String GET_NOTIFICATIONS = "GET_NOTIFICATIONS";
+    public static final String MARK_NOTIFICATION_READ = "MARK_NOTIFICATION_READ";
+    public static final String MARK_ALL_NOTIFICATIONS_READ = "MARK_ALL_NOTIFICATIONS_READ";
+    public static final String GET_PROFILE = "GET_PROFILE";
+    public static final String UPDATE_PROFILE = "UPDATE_PROFILE";
+
+    // Loại thông báo
+    public static final String NOTIF_POST_COMMENT = "POST_COMMENT";
+    public static final String NOTIF_FRIEND_REQUEST = "FRIEND_REQUEST";
+    public static final String NOTIF_FRIEND_ACCEPTED = "FRIEND_ACCEPTED";
+    public static final String NOTIF_COMMENT_HIDDEN = "COMMENT_HIDDEN";
+    public static final String NOTIF_COMMENT_DELETED = "COMMENT_DELETED";
 }

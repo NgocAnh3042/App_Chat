@@ -20,12 +20,18 @@ import java.nio.charset.StandardCharsets;
 import java.rmi.RemoteException;
 import java.rmi.server.RemoteServer;
 import java.rmi.server.ServerNotActiveException;
+import java.sql.SQLException;
+import java.util.regex.Pattern;
 
 /**
  * Cài đặt RMI cho nghiệp vụ xác thực (đăng nhập, đăng ký, OTP, đặt lại mật khẩu).
  * Không log mật khẩu rõ hay mã OTP ra console.
  */
 public class AuthServiceImpl implements AuthService {
+
+    private static final Pattern EMAIL_PATTERN = Pattern.compile(
+            "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
+    );
 
     private final AuthRepository authRepository;
     private final OtpService otpService;
@@ -66,12 +72,48 @@ public class AuthServiceImpl implements AuthService {
         return value != null ? value.trim() : "";
     }
 
+    private static String validateUsernameAndEmail(String username, String email) {
+        if (username.isEmpty() || email.isEmpty()) {
+            return "Dữ liệu nhập vào không được để trống.";
+        }
+        if (username.length() < 3 || username.length() > 50) {
+            return "Tên đăng nhập phải từ 3 đến 50 ký tự.";
+        }
+        if (!EMAIL_PATTERN.matcher(email).matches()) {
+            return "Định dạng email không hợp lệ.";
+        }
+        return null;
+    }
+
     private static AuthResponseDto fail(String code, String message) {
         return new AuthResponseDto(false, code != null ? code : "", message != null ? message : "", null, "", "", false);
     }
 
+    private static AuthResponseDto handleSqlException(String action, SQLException ex) {
+        int code = ex.getErrorCode();
+        String state = ex.getSQLState() != null ? ex.getSQLState() : "";
+        if (code == 1062 || state.startsWith("23")) {
+            return fail(Protocol.AUTH_USER_EXISTS, "Tên đăng nhập hoặc email đã được sử dụng!");
+        }
+        if (code == 1146 || "42S02".equalsIgnoreCase(state)) {
+            System.err.println("[RMI AUTH] Thiếu bảng cơ sở dữ liệu khi " + action + ": " + ex.getMessage()
+                    + " -> Hãy chạy script database/init_wavetalk.sql.");
+            return fail(Protocol.AUTH_SERVER_ERROR,
+                    "Cơ sở dữ liệu chưa được khởi tạo đầy đủ (thiếu bảng). Vui lòng chạy script database/init_wavetalk.sql trên máy chủ.");
+        }
+        System.err.println("[RMI AUTH] Lỗi cơ sở dữ liệu khi " + action + ": " + ex.getMessage());
+        return fail(Protocol.AUTH_SERVER_ERROR,
+                "Không thể kết nối cơ sở dữ liệu trên máy chủ. Vui lòng kiểm tra MySQL và thử lại.");
+    }
+
     private AuthResponseDto userSuccess(UserRecord user) {
+        if (user == null || user.id() == null || user.id().isBlank()) {
+            return fail(Protocol.AUTH_SERVER_ERROR, "Không thể tạo phiên đăng nhập cho tài khoản.");
+        }
         String token = sessionRegistry.createSession(user.id(), user.username());
+        if (token.isBlank()) {
+            return fail(Protocol.AUTH_SERVER_ERROR, "Không thể cấp mã phiên đăng nhập.");
+        }
         UserInfoDto info = new UserInfoDto(user.id(), user.username(), user.email(), user.avatarUrl());
         return new AuthResponseDto(true, Protocol.AUTH_OK, "", info, token, user.email(), false);
     }
@@ -102,6 +144,8 @@ public class AuthServiceImpl implements AuthService {
             }
             rateLimiter.recordSuccess(clientIp);
             return userSuccess(user);
+        } catch (SQLException e) {
+            return handleSqlException("login", e);
         } catch (Exception e) {
             System.err.println("[RMI AUTH] Lỗi xử lý login: " + e.getMessage());
             return fail(Protocol.AUTH_SERVER_ERROR, "Lỗi máy chủ khi xử lý xác thực.");
@@ -117,8 +161,9 @@ public class AuthServiceImpl implements AuthService {
             }
             String u = safeTrim(username);
             String e = safeTrim(email);
-            if (u.isEmpty() || e.isEmpty()) {
-                return fail(Protocol.AUTH_INVALID_INPUT, "Dữ liệu nhập vào không được để trống.");
+            String inputError = validateUsernameAndEmail(u, e);
+            if (inputError != null) {
+                return fail(Protocol.AUTH_INVALID_INPUT, inputError);
             }
             boolean exists = authRepository.existsByUsernameOrEmail(u, e);
             return new AuthResponseDto(
@@ -130,6 +175,8 @@ public class AuthServiceImpl implements AuthService {
                     e,
                     exists
             );
+        } catch (SQLException e) {
+            return handleSqlException("checkExists", e);
         } catch (Exception e) {
             System.err.println("[RMI AUTH] Lỗi xử lý checkExists: " + e.getMessage());
             return fail(Protocol.AUTH_SERVER_ERROR, "Lỗi máy chủ khi xử lý xác thực.");
@@ -151,7 +198,11 @@ public class AuthServiceImpl implements AuthService {
             String p = password != null ? password : "";
             String av = avatarUrl != null ? avatarUrl : "";
 
-            if (u.isEmpty() || e.isEmpty() || p.isEmpty()) {
+            String inputError = validateUsernameAndEmail(u, e);
+            if (inputError != null) {
+                return fail(Protocol.AUTH_INVALID_INPUT, inputError);
+            }
+            if (p.isEmpty()) {
                 return fail(Protocol.AUTH_INVALID_INPUT, "Dữ liệu nhập vào không được để trống.");
             }
             String validationError = PasswordValidator.validate(p);
@@ -163,17 +214,14 @@ public class AuthServiceImpl implements AuthService {
             }
 
             String hashedPass = SHA256Example.toSHA256(p);
-            boolean inserted = authRepository.insertUser(u, hashedPass, e, av);
-            if (!inserted) {
+            UserRecord created = authRepository.insertUserAndReturn(u, hashedPass, e, av);
+            if (created == null || created.id().isBlank()) {
                 return fail(Protocol.AUTH_USER_EXISTS,
                         "Đăng ký thất bại! Tên đăng nhập hoặc email có thể đã tồn tại.");
             }
-
-            UserRecord created = authRepository.findUserByUsernameOrEmail(u);
-            if (created == null) {
-                created = new UserRecord("", u, e, av);
-            }
             return userSuccess(created);
+        } catch (SQLException e) {
+            return handleSqlException("register", e);
         } catch (Exception e) {
             System.err.println("[RMI AUTH] Lỗi xử lý register: " + e.getMessage());
             return fail(Protocol.AUTH_SERVER_ERROR, "Lỗi máy chủ khi xử lý xác thực.");
@@ -187,6 +235,7 @@ public class AuthServiceImpl implements AuthService {
             String email,
             String avatarFileName,
             byte[] avatarBytes) throws RemoteException {
+        String savedMediaId = "";
         try {
             String clientIp = resolveClientIp();
             if (rateLimiter.isBlocked(clientIp)) {
@@ -206,7 +255,11 @@ public class AuthServiceImpl implements AuthService {
             String u = safeTrim(username);
             String e = safeTrim(email);
             String p = password != null ? password : "";
-            if (u.isEmpty() || e.isEmpty() || p.isEmpty()) {
+            String inputError = validateUsernameAndEmail(u, e);
+            if (inputError != null) {
+                return fail(Protocol.AUTH_INVALID_INPUT, inputError);
+            }
+            if (p.isEmpty()) {
                 return fail(Protocol.AUTH_INVALID_INPUT, "Dữ liệu nhập vào không được để trống.");
             }
             String validationError = PasswordValidator.validate(p);
@@ -217,7 +270,6 @@ public class AuthServiceImpl implements AuthService {
                 return fail(Protocol.AUTH_USER_EXISTS, "Tên đăng nhập hoặc email đã được sử dụng!");
             }
 
-            String savedMediaId = "";
             if (avatarBytes != null && avatarBytes.length > 0) {
                 try {
                     savedMediaId = mediaStorageService.saveImage(avatarFileName, avatarBytes);
@@ -227,25 +279,18 @@ public class AuthServiceImpl implements AuthService {
             }
 
             String hashedPass = SHA256Example.toSHA256(p);
-            boolean inserted;
-            try {
-                inserted = authRepository.insertUser(u, hashedPass, e, savedMediaId);
-            } catch (Exception sqlEx) {
-                mediaStorageService.deleteQuietly(savedMediaId);
-                throw sqlEx;
-            }
-            if (!inserted) {
+            UserRecord created = authRepository.insertUserAndReturn(u, hashedPass, e, savedMediaId);
+            if (created == null || created.id().isBlank()) {
                 mediaStorageService.deleteQuietly(savedMediaId);
                 return fail(Protocol.AUTH_USER_EXISTS,
                         "Đăng ký thất bại! Tên đăng nhập hoặc email có thể đã tồn tại.");
             }
-
-            UserRecord created = authRepository.findUserByUsernameOrEmail(u);
-            if (created == null) {
-                created = new UserRecord("", u, e, savedMediaId);
-            }
             return userSuccess(created);
+        } catch (SQLException e) {
+            mediaStorageService.deleteQuietly(savedMediaId);
+            return handleSqlException("registerWithAvatar", e);
         } catch (Exception e) {
+            mediaStorageService.deleteQuietly(savedMediaId);
             System.err.println("[RMI AUTH] Lỗi xử lý registerWithAvatar: " + e.getMessage());
             return fail(Protocol.AUTH_SERVER_ERROR, "Lỗi máy chủ khi xử lý xác thực.");
         }
@@ -254,15 +299,21 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthResponseDto sendOtp(String loginInput) throws RemoteException {
         try {
+            String clientIp = resolveClientIp();
+            if (rateLimiter.isBlocked(clientIp)) {
+                return fail(Protocol.AUTH_RATE_LIMITED,
+                        "Bạn đã thao tác quá nhiều lần. Vui lòng thử lại sau 1 phút.");
+            }
             if (exceedsLimit(loginInput, Constants.MAX_AUTH_FIELD_BYTES)) {
                 return fail(Protocol.AUTH_INVALID_INPUT, "Dữ liệu gửi lên vượt quá giới hạn cho phép.");
             }
             String trimmed = safeTrim(loginInput);
             if (trimmed.isEmpty()) {
-                return fail(Protocol.AUTH_USER_NOT_FOUND, "Không tìm thấy tài khoản!");
+                return fail(Protocol.AUTH_INVALID_INPUT, "Vui lòng nhập tên đăng nhập hoặc email.");
             }
             String email = authRepository.findEmailByUsernameOrEmail(trimmed);
             if (email == null || email.trim().isEmpty()) {
+                rateLimiter.recordFailure(clientIp);
                 return fail(Protocol.AUTH_USER_NOT_FOUND, "Không tìm thấy tài khoản!");
             }
 
@@ -273,9 +324,11 @@ public class AuthServiceImpl implements AuthService {
                 otpService.removeOtp(email);
                 System.err.println("[RMI AUTH] Lỗi gửi email OTP: " + ex.getMessage());
                 return fail(Protocol.AUTH_MAIL_ERROR,
-                        "Không thể gửi email đặt lại mật khẩu: " + (ex.getMessage() != null ? ex.getMessage() : ""));
+                        "Không thể gửi email đặt lại mật khẩu. Vui lòng kiểm tra cấu hình SMTP hoặc thử lại sau.");
             }
             return new AuthResponseDto(true, Protocol.AUTH_OK, "", null, "", email, false);
+        } catch (SQLException e) {
+            return handleSqlException("sendOtp", e);
         } catch (Exception e) {
             System.err.println("[RMI AUTH] Lỗi xử lý sendOtp: " + e.getMessage());
             return fail(Protocol.AUTH_SERVER_ERROR, "Lỗi máy chủ khi xử lý xác thực.");
@@ -296,6 +349,9 @@ public class AuthServiceImpl implements AuthService {
             }
             String trimmedEmail = safeTrim(email);
             String enteredOtp = safeTrim(otp);
+            if (enteredOtp.isEmpty()) {
+                return fail(Protocol.AUTH_INVALID_INPUT, "Vui lòng nhập mã OTP.");
+            }
 
             VerifyStatus status = otpService.verifyOtp(trimmedEmail, enteredOtp);
             return switch (status) {
@@ -330,7 +386,7 @@ public class AuthServiceImpl implements AuthService {
                 return fail(Protocol.AUTH_OTP_EXPIRED, "Mã OTP đã hết hạn. Vui lòng thử lại.");
             }
             if (resetStatus != VerifyStatus.OK) {
-                return fail(Protocol.AUTH_INVALID_OTP, "Mã OTP không đúng.");
+                return fail(Protocol.AUTH_INVALID_OTP, "Mã OTP chưa được xác minh hoặc không đúng.");
             }
 
             if (rawPass.isEmpty()) {
@@ -348,6 +404,8 @@ public class AuthServiceImpl implements AuthService {
             }
             otpService.consumeOtp(trimmedEmail);
             return new AuthResponseDto(true, Protocol.AUTH_OK, "Cập nhật mật khẩu thành công.", null, "", trimmedEmail, false);
+        } catch (SQLException e) {
+            return handleSqlException("resetPassword", e);
         } catch (Exception e) {
             System.err.println("[RMI AUTH] Lỗi xử lý resetPassword: " + e.getMessage());
             return fail(Protocol.AUTH_SERVER_ERROR, "Lỗi máy chủ khi xử lý xác thực.");

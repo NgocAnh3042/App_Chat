@@ -1,28 +1,31 @@
 package com.example.social_network_application.Client.UI;
 
-import com.example.social_network_application.Client.Service.ImageCache;
-import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
-import java.io.IOException;
 import java.util.Map;
 import java.util.function.Consumer;
 
+/**
+ * Tạo và cập nhật giao diện danh sách hội thoại, bạn bè, lời mời nhận được, lời mời đã gửi và kết quả tìm kiếm.
+ */
 public class FriendListRenderer {
 
     @FunctionalInterface
-    public interface FriendCommand {
-        void execute(String friendId) throws IOException;
+    public interface AsyncFriendAction {
+        void execute(String targetId, Runnable onSuccess, Consumer<String> onError);
     }
+
+    private static final Color COLOR_ONLINE = Color.web("#16A34A");
+    private static final Color COLOR_OFFLINE = Color.web("#94A3B8");
 
     private final VBox clientList;
     private final VBox friendList;
@@ -40,19 +43,46 @@ public class FriendListRenderer {
             String avatarUrl,
             boolean isOnline,
             int unreadCount,
+            boolean isActive,
             Runnable onOpenChat) {
-        HBox chatFriendBox = new HBox(10);
-        chatFriendBox.setPadding(new Insets(5));
-        chatFriendBox.setAlignment(Pos.CENTER_LEFT);
-        chatFriendBox.setStyle("-fx-border-color: lightgray; -fx-border-width: 0 0 1 0;");
-        Node chatAvatar = AvatarFactory.createCircleAvatar(friendName, avatarUrl, 32);
-        Label chatNameLabel = new Label(friendName);
-        Circle chatStatusCircle = new Circle(5, isOnline ? Color.GREEN : Color.RED);
+        HBox row = new HBox(10);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add(isActive ? "chat-row-active" : "chat-row");
+        row.setUserData(friendId);
+
+        Node avatar = AvatarFactory.createCircleAvatar(friendName, avatarUrl, 36);
+
+        Label nameLabel = new Label(friendName);
+        nameLabel.setUserData("FRIEND_NAME");
+        nameLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 13.5px; -fx-text-fill: #0F172A;");
+
+        Circle statusDot = new Circle(4.5, isOnline ? COLOR_ONLINE : COLOR_OFFLINE);
+        statusDot.setUserData("STATUS_DOT");
+        Label statusText = new Label(isOnline ? "Đang hoạt động" : "Ngoại tuyến");
+        statusText.setUserData("STATUS_TEXT");
+        statusText.setStyle("-fx-font-size: 11.5px; -fx-text-fill: " + (isOnline ? "#16A34A" : "#64748B") + ";");
+
+        HBox statusRow = new HBox(5, statusDot, statusText);
+        statusRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox textCol = new VBox(2, nameLabel, statusRow);
+        HBox.setHgrow(textCol, Priority.ALWAYS);
+
         Label unreadBadge = createUnreadBadgeLabel(unreadCount);
-        chatFriendBox.getChildren().addAll(chatAvatar, chatNameLabel, chatStatusCircle, unreadBadge);
-        chatFriendBox.setUserData(friendId);
-        chatFriendBox.setOnMouseClicked(event -> onOpenChat.run());
-        return chatFriendBox;
+
+        row.getChildren().addAll(avatar, textCol, unreadBadge);
+        row.setOnMouseClicked(event -> onOpenChat.run());
+        return row;
+    }
+
+    public void setActiveChatRow(String selectedFriendId) {
+        for (Node node : clientList.getChildren()) {
+            if (node instanceof HBox row) {
+                boolean active = selectedFriendId != null && selectedFriendId.equals(row.getUserData());
+                row.getStyleClass().removeAll("chat-row", "chat-row-active");
+                row.getStyleClass().add(active ? "chat-row-active" : "chat-row");
+            }
+        }
     }
 
     public HBox createFriendDirectoryRow(
@@ -61,87 +91,211 @@ public class FriendListRenderer {
             String avatarUrl,
             boolean isOnline,
             Runnable onMessage,
-            Runnable onRemove) {
-        HBox friendBox = new HBox(10);
-        friendBox.setPadding(new Insets(5));
-        friendBox.setAlignment(Pos.CENTER_LEFT);
-        Node friendAvatar = AvatarFactory.createCircleAvatar(friendName, avatarUrl, 36);
+            AsyncFriendAction onRemove) {
+        HBox row = new HBox(12);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("friend-row-card");
+        row.setUserData(friendId);
+
+        Node avatar = AvatarFactory.createCircleAvatar(friendName, avatarUrl, 40);
+
         Label nameLabel = new Label(friendName);
-        Circle statusCircle = new Circle(5, isOnline ? Color.GREEN : Color.RED);
+        nameLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #0F172A;");
+
+        Circle statusDot = new Circle(4.5, isOnline ? COLOR_ONLINE : COLOR_OFFLINE);
+        statusDot.setUserData("STATUS_DOT");
+        Label statusText = new Label(isOnline ? "Trực tuyến" : "Ngoại tuyến");
+        statusText.setUserData("STATUS_TEXT");
+        statusText.setStyle("-fx-font-size: 12px; -fx-text-fill: " + (isOnline ? "#16A34A" : "#64748B") + ";");
+
+        HBox statusRow = new HBox(6, statusDot, statusText);
+        statusRow.setAlignment(Pos.CENTER_LEFT);
+
+        VBox info = new VBox(2, nameLabel, statusRow);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
         Button messageBtn = new Button("Nhắn tin");
-        Button removeFriendBtn = new Button("Hủy kết bạn");
+        messageBtn.getStyleClass().add("btn-secondary");
+
+        Button removeBtn = new Button("Hủy kết bạn");
+        removeBtn.getStyleClass().add("btn-danger-ghost");
+
         messageBtn.setOnAction(e -> onMessage.run());
-        removeFriendBtn.setOnAction(e -> onRemove.run());
-        friendBox.setUserData(friendId);
-        friendBox.getChildren().addAll(friendAvatar, nameLabel, statusCircle, messageBtn, removeFriendBtn);
-        return friendBox;
+        removeBtn.setOnAction(e -> {
+            removeBtn.setDisable(true);
+            messageBtn.setDisable(true);
+            onRemove.execute(
+                    friendId,
+                    () -> {
+                        removeBtn.setDisable(false);
+                        messageBtn.setDisable(false);
+                    },
+                    err -> {
+                        removeBtn.setDisable(false);
+                        messageBtn.setDisable(false);
+                    }
+            );
+        });
+
+        row.getChildren().addAll(avatar, info, spacer, messageBtn, removeBtn);
+        return row;
     }
 
     public HBox createAddFriendRow(
             String targetId,
             String targetName,
             String avatarUrl,
-            FriendCommand onAddFriend,
+            AsyncFriendAction onAddFriend,
             Consumer<String> onError) {
-        HBox userBox = new HBox(10);
-        userBox.setPadding(new Insets(5));
-        userBox.setAlignment(Pos.CENTER_LEFT);
-        Node avatarNode = AvatarFactory.createCircleAvatar(targetName, avatarUrl, 34);
+        HBox row = new HBox(12);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("friend-row-card");
+        row.setUserData(targetId);
+
+        Node avatar = AvatarFactory.createCircleAvatar(targetName, avatarUrl, 38);
         Label nameLabel = new Label(targetName);
-        Button addFriendBtn = new Button("Kết bạn");
-        addFriendBtn.setOnAction(e -> {
-            try {
-                onAddFriend.execute(targetId);
-                addFriendBtn.setDisable(true);
-                addFriendBtn.setText("Đã gửi");
-            } catch (IOException ex) {
-                onError.accept("Lỗi gửi lời mời kết bạn!");
-            }
+        nameLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #0F172A;");
+        Label subLabel = new Label("Gợi ý kết bạn trên WaveTalk");
+        subLabel.getStyleClass().add("text-caption");
+
+        VBox info = new VBox(2, nameLabel, subLabel);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button addBtn = new Button("Kết bạn");
+        addBtn.getStyleClass().add("btn-primary");
+        addBtn.setOnAction(e -> {
+            addBtn.setDisable(true);
+            addBtn.setText("Đang gửi...");
+            onAddFriend.execute(
+                    targetId,
+                    () -> {
+                        addBtn.getStyleClass().removeAll("btn-primary");
+                        addBtn.getStyleClass().add("btn-secondary");
+                        addBtn.setText("Đã gửi lời mời");
+                        addBtn.setDisable(true);
+                    },
+                    err -> {
+                        addBtn.setDisable(false);
+                        addBtn.setText("Kết bạn");
+                        if (onError != null) onError.accept(err);
+                    }
+            );
         });
-        userBox.getChildren().addAll(avatarNode, nameLabel, addFriendBtn);
-        return userBox;
+
+        row.getChildren().addAll(avatar, info, spacer, addBtn);
+        return row;
     }
 
     public HBox createFriendRequestRow(
             String requesterId,
             String requesterName,
             String avatarUrl,
-            VBox acceptContainer,
-            FriendCommand onAccept,
-            FriendCommand onReject,
+            AsyncFriendAction onAccept,
+            AsyncFriendAction onReject,
             Consumer<String> onError) {
-        HBox requestBox = new HBox(10);
-        requestBox.setPadding(new Insets(5));
-        requestBox.setAlignment(Pos.CENTER_LEFT);
-        Node avatarNode = AvatarFactory.createCircleAvatar(requesterName, avatarUrl, 34);
+        HBox row = new HBox(12);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("friend-row-card");
+        row.setUserData(requesterId);
+
+        Node avatar = AvatarFactory.createCircleAvatar(requesterName, avatarUrl, 38);
         Label nameLabel = new Label(requesterName);
+        nameLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #0F172A;");
+        Label subLabel = new Label("Đã gửi cho bạn lời mời kết bạn");
+        subLabel.getStyleClass().add("text-caption");
+
+        VBox info = new VBox(2, nameLabel, subLabel);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
         Button acceptBtn = new Button("Chấp nhận");
+        acceptBtn.getStyleClass().add("btn-primary");
         Button rejectBtn = new Button("Từ chối");
+        rejectBtn.getStyleClass().add("btn-secondary");
+
         acceptBtn.setOnAction(e -> {
-            try {
-                onAccept.execute(requesterId);
-                acceptContainer.getChildren().remove(requestBox);
-            } catch (IOException ex) {
-                onError.accept("Lỗi chấp nhận lời mời!");
-            }
+            acceptBtn.setDisable(true);
+            rejectBtn.setDisable(true);
+            acceptBtn.setText("Đang xử lý...");
+            onAccept.execute(
+                    requesterId,
+                    () -> {},
+                    err -> {
+                        acceptBtn.setDisable(false);
+                        rejectBtn.setDisable(false);
+                        acceptBtn.setText("Chấp nhận");
+                        if (onError != null) onError.accept(err);
+                    }
+            );
         });
+
         rejectBtn.setOnAction(e -> {
-            try {
-                onReject.execute(requesterId);
-                acceptContainer.getChildren().remove(requestBox);
-            } catch (IOException ex) {
-                onError.accept("Lỗi từ chối lời mời!");
-            }
+            acceptBtn.setDisable(true);
+            rejectBtn.setDisable(true);
+            rejectBtn.setText("Đang xử lý...");
+            onReject.execute(
+                    requesterId,
+                    () -> {},
+                    err -> {
+                        acceptBtn.setDisable(false);
+                        rejectBtn.setDisable(false);
+                        rejectBtn.setText("Từ chối");
+                        if (onError != null) onError.accept(err);
+                    }
+            );
         });
-        requestBox.getChildren().addAll(avatarNode, nameLabel, acceptBtn, rejectBtn);
-        return requestBox;
+
+        row.getChildren().addAll(avatar, info, spacer, rejectBtn, acceptBtn);
+        return row;
+    }
+
+    public HBox createSentRequestRow(
+            String targetId,
+            String targetName,
+            String avatarUrl,
+            AsyncFriendAction onCancel,
+            Consumer<String> onError) {
+        HBox row = new HBox(12);
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("friend-row-card");
+        row.setUserData(targetId);
+
+        Node avatar = AvatarFactory.createCircleAvatar(targetName, avatarUrl, 38);
+        Label nameLabel = new Label(targetName);
+        nameLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #0F172A;");
+        Label subLabel = new Label("Đang chờ phản hồi");
+        subLabel.getStyleClass().add("text-caption");
+
+        VBox info = new VBox(2, nameLabel, subLabel);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button cancelBtn = new Button("Thu hồi");
+        cancelBtn.getStyleClass().add("btn-danger-ghost");
+        cancelBtn.setOnAction(e -> {
+            cancelBtn.setDisable(true);
+            cancelBtn.setText("Đang thu hồi...");
+            onCancel.execute(
+                    targetId,
+                    () -> {},
+                    err -> {
+                        cancelBtn.setDisable(false);
+                        cancelBtn.setText("Thu hồi");
+                        if (onError != null) onError.accept(err);
+                    }
+            );
+        });
+
+        row.getChildren().addAll(avatar, info, spacer, cancelBtn);
+        return row;
     }
 
     public Label createUnreadBadgeLabel(int unreadCount) {
         Label badge = new Label(unreadCount > 99 ? "99+" : String.valueOf(unreadCount));
         badge.setUserData("UNREAD_BADGE");
-        badge.setStyle("-fx-background-color: #FF3B30; -fx-text-fill: white; -fx-font-size: 11px; " +
-                "-fx-font-weight: bold; -fx-padding: 2 6 2 6; -fx-background-radius: 10;");
+        badge.getStyleClass().add("badge-unread");
         badge.setVisible(unreadCount > 0);
         badge.setManaged(unreadCount > 0);
         return badge;
@@ -174,26 +328,32 @@ public class FriendListRenderer {
         for (int c : unreadCounts.values()) {
             totalUnread += c;
         }
-        btnTinNhan.setText(totalUnread > 0 ? "Tin Nhắn (" + totalUnread + ")" : "Tin Nhắn           ");
+        btnTinNhan.setText(totalUnread > 0 ? "Tin nhắn (" + totalUnread + ")" : "Tin nhắn");
     }
 
     public void updateFriendStatus(String friendId, boolean isOnline) {
-        for (Node node : clientList.getChildren()) {
+        updateStatusInList(clientList, friendId, isOnline, true);
+        updateStatusInList(friendList, friendId, isOnline, false);
+    }
+
+    private void updateStatusInList(VBox list, String friendId, boolean isOnline, boolean shortText) {
+        for (Node node : list.getChildren()) {
             if (node instanceof HBox box && friendId.equals(box.getUserData())) {
-                for (Node child : box.getChildren()) {
-                    if (child instanceof Circle statusCircle) {
-                        statusCircle.setFill(isOnline ? Color.GREEN : Color.RED);
-                    }
-                }
+                applyStatusRecursive(box, isOnline, shortText);
             }
         }
-        for (Node node : friendList.getChildren()) {
-            if (node instanceof HBox box && friendId.equals(box.getUserData())) {
-                for (Node child : box.getChildren()) {
-                    if (child instanceof Circle statusCircle) {
-                        statusCircle.setFill(isOnline ? Color.GREEN : Color.RED);
-                    }
-                }
+    }
+
+    private void applyStatusRecursive(javafx.scene.Parent parent, boolean isOnline, boolean shortText) {
+        for (Node child : parent.getChildrenUnmodifiable()) {
+            if (child instanceof Circle circle && "STATUS_DOT".equals(circle.getUserData())) {
+                circle.setFill(isOnline ? COLOR_ONLINE : COLOR_OFFLINE);
+            } else if (child instanceof Label lbl && "STATUS_TEXT".equals(lbl.getUserData())) {
+                lbl.setText(isOnline ? (shortText ? "Đang hoạt động" : "Trực tuyến") : "Ngoại tuyến");
+                lbl.setStyle("-fx-font-size: " + (shortText ? "11.5px" : "12px")
+                        + "; -fx-text-fill: " + (isOnline ? "#16A34A" : "#64748B") + ";");
+            } else if (child instanceof javafx.scene.Parent nested) {
+                applyStatusRecursive(nested, isOnline, shortText);
             }
         }
     }
@@ -202,13 +362,7 @@ public class FriendListRenderer {
         String filter = keyword == null ? "" : keyword.trim().toLowerCase();
         for (Node node : clientList.getChildren()) {
             if (node instanceof HBox box) {
-                Label nameLabel = null;
-                for (Node child : box.getChildren()) {
-                    if (child instanceof Label lbl) {
-                        nameLabel = lbl;
-                        break;
-                    }
-                }
+                Label nameLabel = findFriendNameLabel(box);
                 if (nameLabel != null) {
                     boolean match = filter.isEmpty() || nameLabel.getText().toLowerCase().contains(filter);
                     box.setVisible(match);
@@ -218,40 +372,16 @@ public class FriendListRenderer {
         }
     }
 
-    public void applyFriendHeaderAvatar(ImageView imageFriend, String avatarUrl) {
-        String key = avatarUrl != null ? avatarUrl.trim() : "";
-        imageFriend.setUserData(key);
-        if (key.isEmpty()) {
-            imageFriend.setImage(null);
-            imageFriend.setClip(null);
-            return;
+    private Label findFriendNameLabel(javafx.scene.Parent parent) {
+        for (Node child : parent.getChildrenUnmodifiable()) {
+            if (child instanceof Label lbl && "FRIEND_NAME".equals(lbl.getUserData())) {
+                return lbl;
+            }
+            if (child instanceof javafx.scene.Parent nested) {
+                Label found = findFriendNameLabel(nested);
+                if (found != null) return found;
+            }
         }
-        Image ready = ImageCache.getIfReady(key);
-        if (ready != null) {
-            imageFriend.setImage(ready);
-            imageFriend.setPreserveRatio(false);
-            imageFriend.setClip(new Circle(26.5, 26.5, 26.5));
-            return;
-        }
-        imageFriend.setImage(null);
-        imageFriend.setClip(null);
-        if (ImageCache.isServerMediaId(key)) {
-            ImageCache.loadImageAsync(
-                    key,
-                    loaded -> {
-                        if (key.equals(imageFriend.getUserData())) {
-                            imageFriend.setImage(loaded);
-                            imageFriend.setPreserveRatio(false);
-                            imageFriend.setClip(new Circle(26.5, 26.5, 26.5));
-                        }
-                    },
-                    () -> {
-                        if (key.equals(imageFriend.getUserData())) {
-                            imageFriend.setImage(null);
-                            imageFriend.setClip(null);
-                        }
-                    }
-            );
-        }
+        return null;
     }
 }

@@ -2,6 +2,7 @@ package com.example.social_network_application.Rmi.Api;
 
 import com.example.social_network_application.Rmi.Dto.CommentDto;
 import com.example.social_network_application.Rmi.Dto.FriendEntryDto;
+import com.example.social_network_application.Rmi.Dto.NotificationDto;
 import com.example.social_network_application.Rmi.Dto.UserSummaryDto;
 
 import java.rmi.Remote;
@@ -17,6 +18,14 @@ public interface ClientCallback extends Remote {
     void onPostDeleted(String postId) throws RemoteException;
 
     void onNewComment(CommentDto comment) throws RemoteException;
+
+    void onCommentEdited(String postId, String commentId, String newContent) throws RemoteException;
+
+    void onCommentDeleted(String postId, String commentId) throws RemoteException;
+
+    void onCommentHiddenChanged(String postId, String commentId, boolean hidden) throws RemoteException;
+
+    void onNewNotification(NotificationDto notification) throws RemoteException;
 
     void onFriendList(List<FriendEntryDto> friends) throws RemoteException;
 

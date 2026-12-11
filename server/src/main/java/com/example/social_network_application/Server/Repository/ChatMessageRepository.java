@@ -1,12 +1,17 @@
 package com.example.social_network_application.Server.Repository;
 
+import com.example.social_network_application.Database.DataBaseConnection;
 import com.example.social_network_application.Server.Model.Message;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
-
-import static com.example.social_network_application.Database.DataBaseConnection.getConnection;
 
 public class ChatMessageRepository {
     private static volatile boolean fileNameColumnChecked = false;
@@ -29,8 +34,7 @@ public class ChatMessageRepository {
 
     public void saveMessage(Message message) throws SQLException {
         String query = "INSERT INTO messages (sender_id, receiver_id, content, type, file_name) VALUES (?, ?, ?, ?, ?)";
-        try (Connection conn = getConnection()) {
-            if (conn == null) throw new SQLException("Không thể kết nối cơ sở dữ liệu.");
+        try (Connection conn = DataBaseConnection.getConnectionOrThrow()) {
             ensureFileNameColumn(conn);
             try (PreparedStatement stmt = conn.prepareStatement(query)) {
                 stmt.setString(1, message.getSenderId());
@@ -42,7 +46,10 @@ public class ChatMessageRepository {
                 } else {
                     stmt.setNull(5, Types.VARCHAR);
                 }
-                stmt.executeUpdate();
+                int affected = stmt.executeUpdate();
+                if (affected <= 0) {
+                    throw new SQLException("Không thể lưu tin nhắn vào cơ sở dữ liệu.");
+                }
             }
         }
     }
@@ -54,8 +61,7 @@ public class ChatMessageRepository {
                 "   OR (m.sender_id = ? AND m.receiver_id = ?) " +
                 "ORDER BY m.timestamp ASC, m.id ASC";
         List<Message> messages = new ArrayList<>();
-        try (Connection conn = getConnection()) {
-            if (conn == null) throw new SQLException("Không thể kết nối cơ sở dữ liệu.");
+        try (Connection conn = DataBaseConnection.getConnectionOrThrow()) {
             ensureFileNameColumn(conn);
             try (PreparedStatement stmt = conn.prepareStatement(query)) {
                 stmt.setString(1, senderId);

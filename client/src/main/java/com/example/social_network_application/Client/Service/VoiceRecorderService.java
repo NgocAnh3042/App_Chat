@@ -18,7 +18,8 @@ import java.util.function.Consumer;
 public class VoiceRecorderService {
 
     private volatile boolean isRecording = false;
-    private TargetDataLine microphone;
+    private volatile TargetDataLine microphone;
+    private volatile Clip activeClip;
     private Thread recordingThread;
     private AudioFormat activeRecordingFormat;
     private ByteArrayOutputStream audioOutputStream;
@@ -27,7 +28,8 @@ public class VoiceRecorderService {
         return isRecording;
     }
 
-    public void startRecording() throws LineUnavailableException {
+    public synchronized void startRecording() throws LineUnavailableException {
+        cancelRecording();
         activeRecordingFormat = openSupportedMicrophone();
         microphone.start();
         audioOutputStream = new ByteArrayOutputStream();
@@ -35,35 +37,33 @@ public class VoiceRecorderService {
         recordingThread = new Thread(() -> {
             byte[] buffer = new byte[4096];
             while (isRecording) {
-                int bytesRead = microphone.read(buffer, 0, buffer.length);
-                if (bytesRead > 0) {
+                TargetDataLine line = microphone;
+                if (line == null || !line.isOpen()) {
+                    break;
+                }
+                int bytesRead = line.read(buffer, 0, buffer.length);
+                if (bytesRead > 0 && audioOutputStream != null) {
                     audioOutputStream.write(buffer, 0, bytesRead);
                 }
             }
-        });
+        }, "wavetalk-voice-recorder");
         recordingThread.setDaemon(true);
         recordingThread.start();
     }
 
-    public byte[] stopRecordingToWavBytes() {
+    public synchronized byte[] stopRecordingToWavBytes() {
         isRecording = false;
-        if (microphone != null) {
-            microphone.stop();
-            microphone.close();
-        }
+        closeMicrophone();
         if (recordingThread != null) {
             try {
                 recordingThread.join(1000);
             } catch (InterruptedException ignored) {
                 Thread.currentThread().interrupt();
             }
+            recordingThread = null;
         }
         byte[] pcmData = audioOutputStream != null ? audioOutputStream.toByteArray() : new byte[0];
-        try {
-            if (audioOutputStream != null) audioOutputStream.close();
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
+        closeAudioStreamQuietly();
         if (pcmData.length == 0) {
             return new byte[0];
         }
@@ -81,12 +81,61 @@ public class VoiceRecorderService {
         }
     }
 
-    public void cancelRecording() {
+    public synchronized void cancelRecording() {
         isRecording = false;
+        closeMicrophone();
+        if (recordingThread != null) {
+            recordingThread.interrupt();
+            recordingThread = null;
+        }
+        closeAudioStreamQuietly();
+    }
+
+    public void stopPlayback() {
+        Clip clip = this.activeClip;
+        this.activeClip = null;
+        if (clip != null) {
+            try {
+                clip.stop();
+                clip.close();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    public void shutdown() {
+        cancelRecording();
+        stopPlayback();
+    }
+
+    private void closeMicrophone() {
+        TargetDataLine line = this.microphone;
+        this.microphone = null;
+        if (line != null) {
+            try {
+                line.stop();
+            } catch (Exception ignored) {
+            }
+            try {
+                line.close();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private void closeAudioStreamQuietly() {
+        if (audioOutputStream != null) {
+            try {
+                audioOutputStream.close();
+            } catch (IOException ignored) {
+            }
+            audioOutputStream = null;
+        }
     }
 
     public void playAudio(byte[] voiceData, Runnable onComplete, Consumer<Exception> onError) {
-        new Thread(() -> {
+        Thread playThread = new Thread(() -> {
+            stopPlayback();
             try {
                 byte[] wavData;
                 if (hasRiffHeader(voiceData)) {
@@ -98,27 +147,33 @@ public class VoiceRecorderService {
                     wavOutput.write(voiceData);
                     wavData = wavOutput.toByteArray();
                 }
-                AudioInputStream audioStream = AudioSystem.getAudioInputStream(new ByteArrayInputStream(wavData));
-                DataLine.Info info = new DataLine.Info(Clip.class, audioStream.getFormat());
-                Clip clip = (Clip) AudioSystem.getLine(info);
-                clip.open(audioStream);
-                clip.addLineListener(lineEvent -> {
-                    if (lineEvent.getType() == LineEvent.Type.STOP) {
-                        clip.close();
-                        if (onComplete != null) {
-                            onComplete.run();
+                try (AudioInputStream audioStream = AudioSystem.getAudioInputStream(new ByteArrayInputStream(wavData))) {
+                    DataLine.Info info = new DataLine.Info(Clip.class, audioStream.getFormat());
+                    Clip clip = (Clip) AudioSystem.getLine(info);
+                    this.activeClip = clip;
+                    clip.open(audioStream);
+                    clip.addLineListener(lineEvent -> {
+                        if (lineEvent.getType() == LineEvent.Type.STOP) {
+                            clip.close();
+                            if (this.activeClip == clip) {
+                                this.activeClip = null;
+                            }
+                            if (onComplete != null) {
+                                onComplete.run();
+                            }
                         }
-                    }
-                });
-                clip.start();
-                audioStream.close();
+                    });
+                    clip.start();
+                }
             } catch (Exception e) {
                 if (onError != null) {
                     onError.accept(e);
                 }
                 e.printStackTrace();
             }
-        }).start();
+        }, "wavetalk-voice-player");
+        playThread.setDaemon(true);
+        playThread.start();
     }
 
     private AudioFormat openSupportedMicrophone() throws LineUnavailableException {
