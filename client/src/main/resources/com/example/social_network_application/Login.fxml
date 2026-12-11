@@ -1,121 +1,387 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.image.*?>
-<?import javafx.scene.text.*?>
-<?import javafx.scene.control.*?>
-<?import java.lang.*?>
-<?import javafx.scene.layout.*?>
+<?import de.jensd.fx.glyphs.fontawesome.FontAwesomeIcon?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
 
-<Pane fx:id="chinh" maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="600.0" prefWidth="900.0" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.social_network_application.Login.Controller.Controller">
+<StackPane fx:id="chinh" styleClass="auth-root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.social_network_application.Login.Controller.Controller">
+   <padding>
+      <Insets bottom="24.0" left="24.0" right="24.0" top="24.0" />
+   </padding>
    <children>
-      <Pane fx:id="pane_Login" prefHeight="600.0" prefWidth="450.0">
+      <HBox maxHeight="620.0" maxWidth="900.0" minHeight="500.0" minWidth="680.0" styleClass="auth-shell">
          <children>
-            <Label layoutX="193.0" layoutY="64.0" text="Login" textFill="#b252b2">
-               <font>
-                  <Font name="Bauhaus 93" size="28.0" />
-               </font>
-            </Label>
-            <TextField fx:id="text_Username_Login" layoutX="59.0" layoutY="197.0" prefHeight="49.0" prefWidth="333.0" promptText="Username or email" styleClass="a">
-               <font>
-                  <Font size="18.0" />
-               </font></TextField>
-            <Button fx:id="button_Login" layoutX="111.0" layoutY="411.0" mnemonicParsing="false" onAction="#button_Login" prefHeight="49.0" prefWidth="230.0" styleClass="d" text="Login">
-               <font>
-                  <Font name="Bell MT Bold" size="24.0" />
-               </font>
-            </Button>
-            <Button fx:id="register" layoutX="59.0" layoutY="555.0" mnemonicParsing="false" onAction="#register" prefHeight="31.0" prefWidth="333.0" styleClass="d" text="You do not have an account yet ?" />
-            <PasswordField fx:id="text_Password_Login" layoutX="59.0" layoutY="276.0" prefHeight="49.0" prefWidth="333.0" promptText="Password" styleClass="a">
-               <font>
-                  <Font size="18.0" />
-               </font>
-            </PasswordField>
+            <!-- Left brand / intro panel -->
+            <VBox maxWidth="370.0" minWidth="260.0" prefWidth="350.0" spacing="20.0" styleClass="auth-brand-pane" HBox.hgrow="SOMETIMES">
+               <padding>
+                  <Insets bottom="32.0" left="30.0" right="30.0" top="36.0" />
+               </padding>
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="12.0">
+                     <children>
+                        <StackPane styleClass="brand-logo-badge">
+                           <children>
+                              <FontAwesomeIcon fill="WHITE" glyphName="COMMENTS" size="1.4em" />
+                           </children>
+                        </StackPane>
+                        <Label styleClass="brand-name-lg" text="WaveTalk" />
+                     </children>
+                  </HBox>
+                  <VBox spacing="8.0">
+                     <children>
+                        <Label styleClass="auth-hero-title" text="Kết nối bạn bè và trò chuyện tức thì" wrapText="true" />
+                        <Label styleClass="auth-hero-subtitle" text="Không gian sáng gọn, nhắn tin theo thời gian thực và chia sẻ bài viết mượt mà qua Java RMI." wrapText="true" />
+                     </children>
+                  </VBox>
+                  <Region VBox.vgrow="ALWAYS" />
+                  <VBox spacing="10.0">
+                     <children>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="brand-feature-item">
+                           <children>
+                              <FontAwesomeIcon fill="#2563EB" glyphName="PAPER_PLANE" size="1.15em" />
+                              <Label styleClass="text-body" text="Nhắn tin riêng, chat tổng và gửi tệp, ảnh, ghi âm" wrapText="true" />
+                           </children>
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="brand-feature-item">
+                           <children>
+                              <FontAwesomeIcon fill="#2563EB" glyphName="HOME" size="1.2em" />
+                              <Label styleClass="text-body" text="Bảng tin, bài viết kèm ảnh và bình luận trực tiếp" wrapText="true" />
+                           </children>
+                        </HBox>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="brand-feature-item">
+                           <children>
+                              <FontAwesomeIcon fill="#2563EB" glyphName="USERS" size="1.15em" />
+                              <Label styleClass="text-body" text="Theo dõi trạng thái trực tuyến và lời mời kết bạn" wrapText="true" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+               </children>
+            </VBox>
+
+            <!-- Right form container -->
+            <ScrollPane fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" styleClass="auth-form-pane" vbarPolicy="AS_NEEDED" HBox.hgrow="ALWAYS">
+               <content>
+                  <StackPane styleClass="auth-form-pane">
+                     <padding>
+                        <Insets bottom="28.0" left="36.0" right="36.0" top="28.0" />
+                     </padding>
+                     <children>
+                        <!-- 1. LOGIN PANE -->
+                        <VBox fx:id="pane_Login" alignment="CENTER_LEFT" maxWidth="420.0" spacing="14.0">
+                           <children>
+                              <VBox spacing="4.0">
+                                 <children>
+                                    <Label styleClass="auth-card-title" text="Đăng nhập" />
+                                    <Label styleClass="auth-card-subtitle" text="Nhập tên đăng nhập hoặc email để tiếp tục" wrapText="true" />
+                                 </children>
+                              </VBox>
+
+                              <HBox fx:id="loginStatusBox" alignment="CENTER_LEFT" managed="false" spacing="8.0" styleClass="form-banner-error" visible="false">
+                                 <children>
+                                    <Label fx:id="loginStatusLabel" styleClass="field-error-text" wrapText="true" HBox.hgrow="ALWAYS" />
+                                 </children>
+                              </HBox>
+
+                              <VBox spacing="6.0">
+                                 <children>
+                                    <Label styleClass="field-label" text="Tên đăng nhập hoặc email" />
+                                    <TextField fx:id="text_Username_Login" onAction="#button_Login" promptText="Ví dụ: ngocanh hoặc email@example.com" styleClass="input-field" />
+                                 </children>
+                              </VBox>
+
+                              <VBox spacing="6.0">
+                                 <children>
+                                    <HBox alignment="CENTER_LEFT">
+                                       <children>
+                                          <Label styleClass="field-label" text="Mật khẩu" />
+                                          <Region HBox.hgrow="ALWAYS" />
+                                          <Button fx:id="forgotPasswordBtn" mnemonicParsing="false" onAction="#openForgotPassword" styleClass="btn-link" text="Quên mật khẩu?" />
+                                       </children>
+                                    </HBox>
+                                    <HBox alignment="CENTER_LEFT" styleClass="password-group">
+                                       <children>
+                                          <StackPane HBox.hgrow="ALWAYS">
+                                             <children>
+                                                <PasswordField fx:id="text_Password_Login" onAction="#button_Login" promptText="Nhập mật khẩu" styleClass="password-group-inner" />
+                                                <TextField fx:id="text_Password_Login_Visible" focusTraversable="false" managed="false" onAction="#button_Login" promptText="Nhập mật khẩu" styleClass="password-group-inner" visible="false" />
+                                             </children>
+                                          </StackPane>
+                                          <Button fx:id="toggleLoginPasswordBtn" focusTraversable="false" mnemonicParsing="false" onAction="#toggleLoginPassword" styleClass="btn-eye">
+                                             <graphic>
+                                                <FontAwesomeIcon fx:id="loginEyeIcon" fill="#64748B" glyphName="EYE" size="1.15em" />
+                                             </graphic>
+                                          </Button>
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+
+                              <Button fx:id="button_Login" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#button_Login" styleClass="btn-primary" text="Đăng nhập">
+                                 <VBox.margin>
+                                    <Insets top="4.0" />
+                                 </VBox.margin>
+                              </Button>
+
+                              <HBox alignment="CENTER" spacing="4.0">
+                                 <VBox.margin>
+                                    <Insets top="6.0" />
+                                 </VBox.margin>
+                                 <children>
+                                    <Label styleClass="text-secondary" text="Chưa có tài khoản?" />
+                                    <Button fx:id="register" mnemonicParsing="false" onAction="#register" styleClass="btn-link" text="Đăng ký ngay" />
+                                 </children>
+                              </HBox>
+                           </children>
+                        </VBox>
+
+                        <!-- 2. REGISTER PANE -->
+                        <VBox fx:id="pane_Register" alignment="CENTER_LEFT" managed="false" maxWidth="420.0" spacing="12.0" visible="false">
+                           <children>
+                              <VBox spacing="4.0">
+                                 <children>
+                                    <Label styleClass="auth-card-title" text="Tạo tài khoản" />
+                                    <Label styleClass="auth-card-subtitle" text="Thông tin đăng ký mới trên hệ thống WaveTalk" wrapText="true" />
+                                 </children>
+                              </VBox>
+
+                              <HBox fx:id="registerStatusBox" alignment="CENTER_LEFT" managed="false" spacing="8.0" styleClass="form-banner-error" visible="false">
+                                 <children>
+                                    <Label fx:id="registerStatusLabel" styleClass="field-error-text" wrapText="true" HBox.hgrow="ALWAYS" />
+                                 </children>
+                              </HBox>
+
+                              <VBox spacing="5.0">
+                                 <children>
+                                    <Label styleClass="field-label" text="Tên đăng nhập" />
+                                    <TextField fx:id="text_Username_Register" onAction="#button_Register" promptText="Từ 3 đến 50 ký tự" styleClass="input-field" />
+                                 </children>
+                              </VBox>
+
+                              <VBox spacing="5.0">
+                                 <children>
+                                    <Label styleClass="field-label" text="Email" />
+                                    <TextField fx:id="text_Email_Register" onAction="#button_Register" promptText="name@example.com" styleClass="input-field" />
+                                 </children>
+                              </VBox>
+
+                              <VBox spacing="5.0">
+                                 <children>
+                                    <Label styleClass="field-label" text="Mật khẩu" />
+                                    <HBox alignment="CENTER_LEFT" styleClass="password-group">
+                                       <children>
+                                          <StackPane HBox.hgrow="ALWAYS">
+                                             <children>
+                                                <PasswordField fx:id="text_Password_Register" onAction="#button_Register" promptText="Nhập mật khẩu" styleClass="password-group-inner" />
+                                                <TextField fx:id="text_Password_Register_Visible" focusTraversable="false" managed="false" onAction="#button_Register" promptText="Nhập mật khẩu" styleClass="password-group-inner" visible="false" />
+                                             </children>
+                                          </StackPane>
+                                          <Button fx:id="toggleRegisterPasswordBtn" focusTraversable="false" mnemonicParsing="false" onAction="#toggleRegisterPassword" styleClass="btn-eye">
+                                             <graphic>
+                                                <FontAwesomeIcon fx:id="registerEyeIcon" fill="#64748B" glyphName="EYE" size="1.15em" />
+                                             </graphic>
+                                          </Button>
+                                       </children>
+                                    </HBox>
+                                    <Label styleClass="field-hint" text="Tối thiểu 6 ký tự, gồm chữ hoa, chữ số và ký tự đặc biệt (!@#$%^&amp;*())." wrapText="true" />
+                                 </children>
+                              </VBox>
+
+                              <VBox spacing="5.0">
+                                 <children>
+                                    <Label styleClass="field-label" text="Xác nhận mật khẩu" />
+                                    <HBox alignment="CENTER_LEFT" styleClass="password-group">
+                                       <children>
+                                          <StackPane HBox.hgrow="ALWAYS">
+                                             <children>
+                                                <PasswordField fx:id="text_Confirm_Password_Register" onAction="#button_Register" promptText="Nhập lại mật khẩu" styleClass="password-group-inner" />
+                                                <TextField fx:id="text_Confirm_Password_Register_Visible" focusTraversable="false" managed="false" onAction="#button_Register" promptText="Nhập lại mật khẩu" styleClass="password-group-inner" visible="false" />
+                                             </children>
+                                          </StackPane>
+                                          <Button fx:id="toggleConfirmPasswordBtn" focusTraversable="false" mnemonicParsing="false" onAction="#toggleConfirmPassword" styleClass="btn-eye">
+                                             <graphic>
+                                                <FontAwesomeIcon fx:id="confirmEyeIcon" fill="#64748B" glyphName="EYE" size="1.15em" />
+                                             </graphic>
+                                          </Button>
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+
+                              <Button fx:id="button_Register" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#button_Register" styleClass="btn-primary" text="Tiếp tục" />
+
+                              <HBox alignment="CENTER" spacing="4.0">
+                                 <children>
+                                    <Label styleClass="text-secondary" text="Đã có tài khoản?" />
+                                    <Button fx:id="login" mnemonicParsing="false" onAction="#login" styleClass="btn-link" text="Đăng nhập" />
+                                 </children>
+                              </HBox>
+                           </children>
+                        </VBox>
+
+                        <!-- 3. AVATAR SELECTION PANE -->
+                        <VBox fx:id="pane_Avatar" alignment="CENTER_LEFT" managed="false" maxWidth="420.0" spacing="16.0" visible="false">
+                           <children>
+                              <VBox spacing="4.0">
+                                 <children>
+                                    <Label styleClass="auth-card-title" text="Chọn ảnh đại diện" />
+                                    <Label styleClass="auth-card-subtitle" text="Hỗ trợ PNG, JPG, JPEG (tối đa 5MB). Bạn có thể chọn sau." wrapText="true" />
+                                 </children>
+                              </VBox>
+
+                              <HBox fx:id="avatarStatusBox" alignment="CENTER_LEFT" managed="false" spacing="8.0" styleClass="form-banner-error" visible="false">
+                                 <children>
+                                    <Label fx:id="avatarStatusLabel" styleClass="field-error-text" wrapText="true" HBox.hgrow="ALWAYS" />
+                                 </children>
+                              </HBox>
+
+                              <VBox alignment="CENTER" spacing="10.0">
+                                 <children>
+                                    <StackPane maxHeight="140.0" maxWidth="140.0" minHeight="140.0" minWidth="140.0" prefHeight="140.0" prefWidth="140.0" styleClass="avatar-preview-frame">
+                                       <children>
+                                          <FontAwesomeIcon fx:id="avatarPlaceholderIcon" fill="#94A3B8" glyphName="USER" size="3.5em" />
+                                          <ImageView fx:id="image" fitHeight="136.0" fitWidth="136.0" pickOnBounds="true" preserveRatio="false" />
+                                       </children>
+                                    </StackPane>
+                                    <Label fx:id="avatarFileLabel" styleClass="text-secondary" text="Chưa chọn ảnh đại diện" wrapText="true" />
+                                    <HBox alignment="CENTER" spacing="10.0">
+                                       <children>
+                                          <Button fx:id="button_Add_Picture" mnemonicParsing="false" onAction="#button_Add_Picture" styleClass="btn-secondary" text="Chọn ảnh" />
+                                          <Button fx:id="button_Remove_Picture" managed="false" mnemonicParsing="false" onAction="#removeSelectedAvatar" styleClass="btn-ghost" text="Bỏ ảnh" visible="false" />
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+
+                              <HBox spacing="10.0">
+                                 <children>
+                                    <Button fx:id="backToRegisterBtn" mnemonicParsing="false" onAction="#register" styleClass="btn-secondary" text="Quay lại" />
+                                    <Button fx:id="button_Ok" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#button_Ok" styleClass="btn-primary" text="Hoàn tất đăng ký" HBox.hgrow="ALWAYS" />
+                                 </children>
+                              </HBox>
+                           </children>
+                        </VBox>
+
+                        <!-- 4. FORGOT PASSWORD / OTP PANE -->
+                        <VBox fx:id="pane_Otp" alignment="CENTER_LEFT" managed="false" maxWidth="420.0" spacing="14.0" visible="false">
+                           <children>
+                              <VBox spacing="4.0">
+                                 <children>
+                                    <Label styleClass="auth-card-title" text="Đặt lại mật khẩu" />
+                                    <Label fx:id="otpSubtitleLabel" styleClass="auth-card-subtitle" text="Nhập tên đăng nhập hoặc email để nhận mã OTP" wrapText="true" />
+                                 </children>
+                              </VBox>
+
+                              <HBox fx:id="otpStatusBox" alignment="CENTER_LEFT" managed="false" spacing="8.0" styleClass="form-banner-error" visible="false">
+                                 <children>
+                                    <Label fx:id="otpStatusLabel" styleClass="field-error-text" wrapText="true" HBox.hgrow="ALWAYS" />
+                                 </children>
+                              </HBox>
+
+                              <!-- Step 1: Enter username/email -->
+                              <VBox fx:id="otpStep1Box" spacing="12.0">
+                                 <children>
+                                    <VBox spacing="6.0">
+                                       <children>
+                                          <Label styleClass="field-label" text="Tên đăng nhập hoặc email" />
+                                          <TextField fx:id="forgotEmailField" onAction="#sendOtpAction" promptText="Nhập tài khoản cần khôi phục" styleClass="input-field" />
+                                       </children>
+                                    </VBox>
+                                    <Button fx:id="sendOtpBtn" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#sendOtpAction" styleClass="btn-primary" text="Gửi mã OTP" />
+                                 </children>
+                              </VBox>
+
+                              <!-- Step 2: Verify OTP -->
+                              <VBox fx:id="otpStep2Box" managed="false" spacing="12.0" visible="false">
+                                 <children>
+                                    <VBox spacing="6.0">
+                                       <children>
+                                          <Label styleClass="field-label" text="Mã xác nhận OTP" />
+                                          <TextField fx:id="otp" onAction="#cf1" promptText="Nhập mã OTP đã gửi về email" styleClass="input-field" />
+                                       </children>
+                                    </VBox>
+                                    <HBox spacing="10.0">
+                                       <children>
+                                          <Button fx:id="resendOtpBtn" mnemonicParsing="false" onAction="#resendOtpAction" styleClass="btn-secondary" text="Gửi lại mã" />
+                                          <Button fx:id="cf1" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#cf1" styleClass="btn-primary" text="Xác minh OTP" HBox.hgrow="ALWAYS" />
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+
+                              <!-- Step 3: Set new password -->
+                              <VBox fx:id="otpStep3Box" managed="false" spacing="12.0" visible="false">
+                                 <children>
+                                    <VBox spacing="5.0">
+                                       <children>
+                                          <Label styleClass="field-label" text="Mật khẩu mới" />
+                                          <HBox alignment="CENTER_LEFT" styleClass="password-group">
+                                             <children>
+                                                <StackPane HBox.hgrow="ALWAYS">
+                                                   <children>
+                                                      <PasswordField fx:id="pass" onAction="#cf2" promptText="Nhập mật khẩu mới" styleClass="password-group-inner" />
+                                                      <TextField fx:id="passVisible" focusTraversable="false" managed="false" onAction="#cf2" promptText="Nhập mật khẩu mới" styleClass="password-group-inner" visible="false" />
+                                                   </children>
+                                                </StackPane>
+                                                <Button fx:id="toggleNewPassBtn" focusTraversable="false" mnemonicParsing="false" onAction="#toggleNewPass" styleClass="btn-eye">
+                                                   <graphic>
+                                                      <FontAwesomeIcon fx:id="newPassEyeIcon" fill="#64748B" glyphName="EYE" size="1.15em" />
+                                                   </graphic>
+                                                </Button>
+                                             </children>
+                                          </HBox>
+                                          <Label styleClass="field-hint" text="Tối thiểu 6 ký tự, gồm chữ hoa, chữ số và ký tự đặc biệt (!@#$%^&amp;*())." wrapText="true" />
+                                       </children>
+                                    </VBox>
+
+                                    <VBox spacing="5.0">
+                                       <children>
+                                          <Label styleClass="field-label" text="Xác nhận mật khẩu mới" />
+                                          <HBox alignment="CENTER_LEFT" styleClass="password-group">
+                                             <children>
+                                                <StackPane HBox.hgrow="ALWAYS">
+                                                   <children>
+                                                      <PasswordField fx:id="pass2" onAction="#cf2" promptText="Nhập lại mật khẩu mới" styleClass="password-group-inner" />
+                                                      <TextField fx:id="pass2Visible" focusTraversable="false" managed="false" onAction="#cf2" promptText="Nhập lại mật khẩu mới" styleClass="password-group-inner" visible="false" />
+                                                   </children>
+                                                </StackPane>
+                                                <Button fx:id="toggleConfirmNewPassBtn" focusTraversable="false" mnemonicParsing="false" onAction="#toggleConfirmNewPass" styleClass="btn-eye">
+                                                   <graphic>
+                                                      <FontAwesomeIcon fx:id="confirmNewPassEyeIcon" fill="#64748B" glyphName="EYE" size="1.15em" />
+                                                   </graphic>
+                                                </Button>
+                                             </children>
+                                          </HBox>
+                                       </children>
+                                    </VBox>
+
+                                    <Button fx:id="cf2" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#cf2" styleClass="btn-primary" text="Cập nhật mật khẩu" />
+                                 </children>
+                              </VBox>
+
+                              <HBox alignment="CENTER" spacing="12.0">
+                                 <children>
+                                    <Button fx:id="login1" mnemonicParsing="false" onAction="#login" styleClass="btn-link" text="Quay lại đăng nhập" />
+                                    <Button fx:id="register1" mnemonicParsing="false" onAction="#register" styleClass="btn-link" text="Đăng ký tài khoản mới" />
+                                 </children>
+                              </HBox>
+                           </children>
+                        </VBox>
+                     </children>
+                  </StackPane>
+               </content>
+            </ScrollPane>
          </children>
-      </Pane>
-      <Pane fx:id="pane_Register" layoutX="450.0" prefHeight="600.0" prefWidth="450.0" visible="false">
-         <children>
-            <Label layoutX="175.0" layoutY="64.0" text="Register" textFill="#b252b2">
-               <font>
-                  <Font name="Bauhaus 93" size="28.0" />
-               </font>
-            </Label>
-            <TextField fx:id="text_Username_Register" layoutX="59.0" layoutY="150.0" prefHeight="49.0" prefWidth="333.0" promptText="Username" styleClass="a">
-               <font>
-                  <Font size="18.0" />
-               </font>
-            </TextField>
-            <TextField fx:id="text_Email_Register" layoutX="59.0" layoutY="217.0" prefHeight="49.0" prefWidth="333.0" promptText="Email" styleClass="a">
-               <font>
-                  <Font size="18.0" />
-               </font>
-            </TextField>
-            <Button fx:id="button_Register" layoutX="110.0" layoutY="450.0" mnemonicParsing="false" onAction="#button_Register" prefHeight="49.0" prefWidth="230.0" styleClass="d" text="Register">
-               <font>
-                  <Font name="Bell MT Bold" size="24.0" />
-               </font>
-            </Button>
-            <Button fx:id="login" layoutX="60.0" layoutY="555.0" mnemonicParsing="false" onAction="#login" prefHeight="31.0" prefWidth="333.0" styleClass="d" text="Login in to you acount ?" />
-            <PasswordField fx:id="text_Password_Register" layoutX="60.0" layoutY="300.0" prefHeight="49.0" prefWidth="333.0" promptText="Password" styleClass="a">
-               <font>
-                  <Font size="18.0" />
-               </font>
-            </PasswordField>
-            <PasswordField fx:id="text_Confirm_Password_Register" layoutX="59.0" layoutY="366.0" prefHeight="49.0" prefWidth="333.0" promptText="Password" styleClass="a">
-               <font>
-                  <Font size="18.0" />
-               </font>
-            </PasswordField>
-         </children>
-      </Pane>
-      <Pane fx:id="pane_Avatar" layoutX="450.0" prefHeight="600.0" prefWidth="450.0" visible="false">
-         <children>
-            <Label layoutX="27.0" layoutY="30.0" text="Thêm ảnh đại diện">
-               <font>
-                  <Font name="Book Antiqua Bold" size="18.0" />
-               </font>
-            </Label>
-            <Separator layoutX="14.0" layoutY="60.0" prefWidth="200.0" />
-            <ImageView fx:id="image" fitHeight="397.0" fitWidth="333.0" layoutX="59.0" layoutY="90.0" pickOnBounds="true" preserveRatio="true" />
-            <Button fx:id="button_Ok" layoutX="274.0" layoutY="531.0" mnemonicParsing="false" onAction="#button_Ok" prefHeight="31.0" prefWidth="86.0" styleClass="d" text="OK -&gt;" />
-            <Button fx:id="button_Add_Picture" layoutX="105.0" layoutY="531.0" mnemonicParsing="false" onAction="#button_Add_Picture" styleClass="d" text="Thêm ảnh" />
-            <Separator layoutX="60.0" layoutY="502.0" prefWidth="200.0" />
-         </children>
-      </Pane>
-      <Pane fx:id="pane_Otp" prefHeight="600.0" prefWidth="450.0" visible="false">
-         <children>
-            <Label layoutX="130.0" layoutY="75.0" text="Reset password" textFill="#b252b2">
-               <font>
-                  <Font name="Bauhaus 93" size="28.0" />
-               </font>
-            </Label>
-            <TextField fx:id="otp" layoutX="59.0" layoutY="197.0" prefHeight="49.0" prefWidth="333.0" promptText="OTP" styleClass="a">
-               <font>
-                  <Font size="18.0" />
-               </font>
-            </TextField>
-            <Button fx:id="login1" layoutX="59.0" layoutY="555.0" mnemonicParsing="false" onAction="#login" prefHeight="31.0" prefWidth="333.0" styleClass="d" text="Login in to you acount ?" />
-            <Button fx:id="register1" layoutX="58.0" layoutY="514.0" mnemonicParsing="false" onAction="#register" prefHeight="31.0" prefWidth="333.0" styleClass="d" text="You do not have an account yet ?" />
-            <TextField fx:id="pass" layoutX="59.0" layoutY="197.0" prefHeight="49.0" prefWidth="333.0" promptText="New password" styleClass="a" visible="false">
-               <font>
-                  <Font size="18.0" />
-               </font>
-            </TextField>
-            <Button fx:id="cf1" layoutX="110.0" layoutY="386.0" mnemonicParsing="false" onAction="#cf1" prefHeight="49.0" prefWidth="230.0" styleClass="d" text="Confirm">
-               <font>
-                  <Font name="Bell MT Bold" size="24.0" />
-               </font>
-            </Button>
-            <Button fx:id="cf2" layoutX="110.0" layoutY="386.0" mnemonicParsing="false" onAction="#cf2" prefHeight="49.0" prefWidth="230.0" styleClass="d" text="Confirm" visible="false">
-               <font>
-                  <Font name="Bell MT Bold" size="24.0" />
-               </font>
-            </Button>
-            <TextField fx:id="pass2" layoutX="59.0" layoutY="268.0" prefHeight="49.0" prefWidth="333.0" promptText="Confirm password" styleClass="a" visible="false">
-               <font>
-                  <Font size="18.0" />
-               </font>
-            </TextField>
-         </children>
-      </Pane>
+      </HBox>
    </children>
-</Pane>
+</StackPane>

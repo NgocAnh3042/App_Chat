@@ -1,36 +1,23 @@
-#chinh {
-    -fx-background-image: url("Image/d.jpg");
-    -fx-background-color: rgba(0, 0, 0, 0.6);
-    -fx-background-size: cover;
-    -fx-background-position: center;
-    -fx-border-width: 1.3px;
-    -fx-border-radius: 10px;
-    -fx-border-color: #B0B0B0;
+@import "theme.css";
+
+.auth-hero-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
 }
-#pane_Login,#pane_Register,#pane_Avatar,#pane_Otp{
-    -fx-border-radius: 5px;
-    -fx-border-color: #B0B0B0;
-    -fx-background-color: rgba(0, 0, 0, 0.6); /* nền mờ đen */
-    -fx-background-radius: 20;
+
+.auth-hero-subtitle {
+    -fx-font-size: 13.5px;
+    -fx-text-fill: #475569;
 }
-.a{
-    -fx-background-color: transparent; /* Nền trong suốt */
-    -fx-border-width: 1.3px;
-    -fx-border-radius: 10px;
-    -fx-border-color: white;
-    -fx-text-fill: white;
-    -fx-prompt-text-fill: white;
+
+.auth-card-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F172A;
 }
-.d{
-    -fx-background-color: transparent; /* Nền trong suốt */
-    -fx-border-width: 1.3px;
-    -fx-border-radius: 10px;
-    -fx-border-color: white;
-    -fx-text-fill: #87CEEB;
-}
-.d:hover{
-    -fx-text-fill: #ff00a5; /* Đổi màu chữ khi hover */
-}
-Label{
-    -fx-text-fill:#87CEEB
+
+.auth-card-subtitle {
+    -fx-font-size: 13px;
+    -fx-text-fill: #64748B;
 }

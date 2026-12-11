@@ -1,211 +1,437 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import java.lang.*?>
-<?import javafx.scene.image.*?>
-<?import de.jensd.fx.glyphs.fontawesome.*?>
-<?import javafx.scene.text.*?>
-<?import javafx.scene.control.*?>
-<?import javafx.scene.layout.*?>
+<?import de.jensd.fx.glyphs.fontawesome.FontAwesomeIcon?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
 
-<Pane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="776.0" prefWidth="1200.0" styleClass="pane" xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.social_network_application.Client.Controller.Chat_App_Controller">
-   <children>
-      <Separator layoutX="268.0" orientation="VERTICAL" prefHeight="776.0" prefWidth="6.0" />
-      <Label layoutX="28.0" layoutY="33.0" text="WaveTalk">
-         <font>
-            <Font name="Bauhaus 93" size="26.0" />
-         </font>
-      </Label>
-      <Label layoutX="28.0" layoutY="106.0" text="Discover">
-         <font>
-            <Font name="System Bold" size="22.0" />
-         </font>
-      </Label>
-      <Label layoutX="28.0" layoutY="325.0" text="Discover">
-         <font>
-            <Font name="System Bold" size="22.0" />
-         </font>
-      </Label>
-      <Button layoutX="6.0" layoutY="202.0" mnemonicParsing="false" onAction="#ban_Be" prefHeight="44.0" prefWidth="251.0" styleClass="bt" text="Bạn Bè             ">
-         <font>
-            <Font name="Arial Bold" size="18.0" />
-         </font>
-      </Button>
-      <Button layoutX="6.0" layoutY="256.0" mnemonicParsing="false" onAction="#trang_Ca_Nhan" prefHeight="44.0" prefWidth="251.0" styleClass="bt" text="Trang Cá Nhân">
-         <font>
-            <Font name="Arial Bold" size="18.0" />
-         </font>
-      </Button>
-      <Button layoutX="6.0" layoutY="149.0" mnemonicParsing="false" onAction="#bai_Viet" prefHeight="44.0" prefWidth="251.0" styleClass="bt" text="Trang Chủ        ">
-         <font>
-            <Font name="Arial Bold" size="18.0" />
-         </font>
-      </Button>
-      <Button fx:id="btn_Tin_Nhan" layoutX="6.0" layoutY="375.0" mnemonicParsing="false" onAction="#tin_Nhan" prefHeight="44.0" prefWidth="251.0" styleClass="bt" text="Tin Nhắn           ">
-         <font>
-            <Font name="Arial Bold" size="18.0" />
-         </font>
-      </Button>
-      <FontAwesomeIcon glyphName="HOME" layoutX="28.0" layoutY="183.0" size="2.2em" styleClass="icon" text="" />
-      <FontAwesomeIcon glyphName="WIFI" layoutX="27.0" layoutY="235.0" size="1.8em" styleClass="icon" />
-      <FontAwesomeIcon glyphName="USER" layoutX="30.0" layoutY="289.0" size="2.1em" styleClass="icon" text="" />
-      <FontAwesomeIcon glyphName="COMMENTS" layoutX="27.0" layoutY="408.0" size="2em" styleClass="icon" />
-      <Button layoutX="6.0" layoutY="722.0" mnemonicParsing="false" onAction="#dang_Xuat" prefHeight="44.0" prefWidth="251.0" styleClass="bt" text="Đăng Xuất">
-         <font>
-            <Font name="Arial Bold" size="18.0" />
-         </font>
-      </Button>
-      <Pane layoutX="271.0" layoutY="1.0" prefHeight="27.0" prefWidth="927.0" styleClass="vb">
+<BorderPane minHeight="600.0" minWidth="860.0" prefHeight="780.0" prefWidth="1240.0" styleClass="app-root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.social_network_application.Client.Controller.Chat_App_Controller">
+   <!-- LEFT SIDEBAR -->
+   <left>
+      <VBox maxWidth="250.0" minWidth="205.0" prefWidth="236.0" spacing="14.0" styleClass="sidebar" BorderPane.alignment="CENTER">
+         <padding>
+            <Insets bottom="16.0" left="14.0" right="14.0" top="18.0" />
+         </padding>
          <children>
-            <Separator layoutY="25.0" prefHeight="4.0" prefWidth="929.0" />
-            <Label layoutX="11.0" layoutY="7.0" text="WaveTalk - ">
-               <font>
-                  <Font name="Bauhaus 93" size="15.0" />
-               </font>
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+               <padding>
+                  <Insets bottom="6.0" left="4.0" right="4.0" top="2.0" />
+               </padding>
+               <children>
+                  <StackPane styleClass="brand-logo-badge-sm">
+                     <children>
+                        <FontAwesomeIcon fill="WHITE" glyphName="COMMENTS" size="1.2em" />
+                     </children>
+                  </StackPane>
+                  <Label styleClass="brand-name-sm" text="WaveTalk" />
+               </children>
+            </HBox>
+
+            <Label styleClass="sidebar-section-title" text="ĐIỀU HƯỚNG">
+               <padding>
+                  <Insets left="6.0" top="4.0" />
+               </padding>
             </Label>
-            <Label fx:id="name_Client" layoutX="86.0" layoutY="7.0" text="Nguyễn Ngọc Anh">
-               <font>
-                  <Font name="Arial Bold" size="14.0" />
-               </font>
-            </Label>
+
+            <!-- Thứ tự: 1. Bảng tin, 2. Tin nhắn, 3. Thông báo, 4. Bạn bè, 5. Trang cá nhân -->
+            <VBox spacing="6.0">
+               <children>
+                  <Button fx:id="btn_Bai_Viet" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#bai_Viet" styleClass="nav-btn-active" text="Bảng tin">
+                     <graphic>
+                        <FontAwesomeIcon fx:id="iconBaiViet" glyphName="HOME" size="1.2em" styleClass="nav-icon-active" />
+                     </graphic>
+                  </Button>
+                  <Button fx:id="btn_Tin_Nhan" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#tin_Nhan" styleClass="nav-btn" text="Tin nhắn">
+                     <graphic>
+                        <FontAwesomeIcon fx:id="iconTinNhan" glyphName="COMMENTS" size="1.15em" styleClass="nav-icon" />
+                     </graphic>
+                  </Button>
+                  <Button fx:id="btn_Thong_Bao" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#thong_Bao" styleClass="nav-btn" text="Thông báo">
+                     <graphic>
+                        <FontAwesomeIcon fx:id="iconThongBao" glyphName="BELL" size="1.1em" styleClass="nav-icon" />
+                     </graphic>
+                  </Button>
+                  <Button fx:id="btn_Ban_Be" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#ban_Be" styleClass="nav-btn" text="Bạn bè">
+                     <graphic>
+                        <FontAwesomeIcon fx:id="iconBanBe" glyphName="USERS" size="1.1em" styleClass="nav-icon" />
+                     </graphic>
+                  </Button>
+                  <Button fx:id="btn_Trang_Ca_Nhan" graphicTextGap="10.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#trang_Ca_Nhan" styleClass="nav-btn" text="Trang cá nhân">
+                     <graphic>
+                        <FontAwesomeIcon fx:id="iconTrangCaNhan" glyphName="USER" size="1.15em" styleClass="nav-icon" />
+                     </graphic>
+                  </Button>
+               </children>
+            </VBox>
+
+            <Region VBox.vgrow="ALWAYS" />
+
+            <VBox spacing="10.0" styleClass="sidebar-user-card">
+               <children>
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                     <children>
+                        <StackPane fx:id="sidebarAvatarHost" maxHeight="36.0" maxWidth="36.0" minHeight="36.0" minWidth="36.0" prefHeight="36.0" prefWidth="36.0" />
+                        <VBox spacing="1.0" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label fx:id="name_Client" styleClass="field-label" text="Người dùng" />
+                              <Label fx:id="sidebarEmailLabel" styleClass="text-caption" text="" />
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
+                  <Button fx:id="btn_Dang_Xuat" graphicTextGap="8.0" maxWidth="1.7976931348623157E308" mnemonicParsing="false" onAction="#dang_Xuat" styleClass="btn-danger-ghost" text="Đăng xuất">
+                     <graphic>
+                        <FontAwesomeIcon fill="#DC2626" glyphName="SIGN_OUT" size="1.05em" />
+                     </graphic>
+                  </Button>
+               </children>
+            </VBox>
          </children>
-      </Pane>
-      <Separator prefHeight="4.0" prefWidth="1198.0" />
-      <Pane fx:id="pane_Tin_Nhan" layoutX="269.0" layoutY="30.0" prefHeight="755.0" prefWidth="929.0">
-         <children>
-            <ScrollPane fx:id="scroll_Clients" fitToWidth="true" hbarPolicy="NEVER" layoutY="131.0" prefHeight="615.0" prefWidth="212.0" vbarPolicy="AS_NEEDED">
-               <content>
-                  <VBox fx:id="client_List" minHeight="613.0" />
-               </content>
-            </ScrollPane>
-            <Pane layoutY="28.0" prefHeight="102.0" prefWidth="212.0">
+      </VBox>
+   </left>
+
+   <!-- MAIN CONTENT AREA -->
+   <center>
+      <BorderPane styleClass="app-bg-muted" BorderPane.alignment="CENTER">
+         <top>
+            <VBox BorderPane.alignment="CENTER">
                <children>
-                  <TextField fx:id="txt_Search_Chat" layoutX="13.0" layoutY="14.0" promptText="   Tìm Kiếm" />
-                  <FontAwesomeIcon fill="#655e5e" glyphName="SEARCH" layoutX="14.0" layoutY="36.0" size="1.3em">
-                     <font>
-                        <Font size="14.0" />
-                     </font>
-                  </FontAwesomeIcon>
-                  <Button layoutY="71.0" mnemonicParsing="false" onAction="#All" prefHeight="31.0" prefWidth="212.0" text="Tất cả" />
+                  <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="app-header">
+                     <padding>
+                        <Insets bottom="12.0" left="20.0" right="20.0" top="12.0" />
+                     </padding>
+                     <children>
+                        <VBox spacing="2.0" HBox.hgrow="ALWAYS">
+                           <children>
+                              <Label fx:id="headerTitleLabel" styleClass="main-header-title" text="Bảng tin" />
+                              <Label fx:id="headerSubtitleLabel" styleClass="main-header-subtitle" text="Cập nhật bài viết và bình luận từ mọi người" />
+                           </children>
+                        </VBox>
+                        <Label fx:id="connectionStatusPill" styleClass="status-pill-connecting" text="Đang kết nối..." />
+                        <Button fx:id="reconnectBtn" managed="false" mnemonicParsing="false" onAction="#reconnectToServer" styleClass="btn-secondary" text="Kết nối lại" visible="false" />
+                        <Button fx:id="headerActionBtn" graphicTextGap="6.0" mnemonicParsing="false" onAction="#onHeaderAction" styleClass="btn-secondary" text="Làm mới">
+                           <graphic>
+                              <FontAwesomeIcon fill="#475569" glyphName="REFRESH" size="0.95em" />
+                           </graphic>
+                        </Button>
+                     </children>
+                  </HBox>
+
+                  <HBox fx:id="globalBannerBox" alignment="CENTER_LEFT" managed="false" spacing="10.0" styleClass="status-banner-info" visible="false">
+                     <children>
+                        <Label fx:id="globalBannerLabel" styleClass="text-body" wrapText="true" HBox.hgrow="ALWAYS" />
+                        <Button fx:id="globalBannerActionBtn" managed="false" mnemonicParsing="false" styleClass="btn-secondary" visible="false" />
+                        <Button mnemonicParsing="false" onAction="#dismissGlobalBanner" styleClass="btn-ghost" text="Đóng" />
+                     </children>
+                  </HBox>
                </children>
-            </Pane>
-            <Pane layoutX="213.0" layoutY="28.0" prefHeight="58.0" prefWidth="714.0">
+            </VBox>
+         </top>
+
+         <center>
+            <StackPane BorderPane.alignment="CENTER">
                <children>
-                  <Label fx:id="label_Name" layoutX="145.0" layoutY="19.0">
-                     <font>
-                        <Font name="Arial" size="18.0" />
-                     </font>
-                  </Label>
-                  <ImageView fx:id="image_Friend" fitHeight="53.0" fitWidth="53.0" layoutX="42.0" layoutY="3.0" pickOnBounds="true" preserveRatio="true" />
-                  <Separator layoutX="-1.0" layoutY="-30.0" orientation="VERTICAL" prefHeight="748.0" prefWidth="6.0" />
-                  <FontAwesomeIcon glyphName="PHONE" layoutX="651.0" layoutY="37.0" size="2em" styleClass="icon" />
+                  <!-- 1. FEED / POSTS VIEW (DEFAULT) -->
+                  <StackPane fx:id="pane_Bai_Viet" styleClass="app-bg-muted">
+                     <children>
+                        <ScrollPane fx:id="scroll_Posts" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED">
+                           <content>
+                              <StackPane styleClass="app-bg-muted">
+                                 <padding>
+                                    <Insets bottom="24.0" left="24.0" right="24.0" top="20.0" />
+                                 </padding>
+                                 <children>
+                                    <VBox alignment="TOP_CENTER" maxWidth="700.0" spacing="16.0">
+                                       <children>
+                                          <VBox fx:id="feedComposerHost" maxWidth="1.7976931348623157E308" />
+                                          <VBox fx:id="chat_List_Add" maxWidth="1.7976931348623157E308" spacing="14.0" />
+                                       </children>
+                                    </VBox>
+                                 </children>
+                              </StackPane>
+                           </content>
+                        </ScrollPane>
+                     </children>
+                  </StackPane>
+
+                  <!-- 2. MESSAGES VIEW -->
+                  <BorderPane fx:id="pane_Tin_Nhan" managed="false" styleClass="app-bg-muted" visible="false">
+                     <left>
+                        <VBox maxWidth="300.0" minWidth="215.0" prefWidth="265.0" styleClass="chat-sidebar" BorderPane.alignment="CENTER">
+                           <children>
+                              <VBox spacing="10.0">
+                                 <padding>
+                                    <Insets bottom="10.0" left="12.0" right="12.0" top="12.0" />
+                                 </padding>
+                                 <children>
+                                    <TextField fx:id="txt_Search_Chat" promptText="Tìm bạn bè trò chuyện..." styleClass="search-field" />
+                                    <HBox fx:id="publicChatRow" alignment="CENTER_LEFT" onMouseClicked="#All" spacing="10.0" styleClass="chat-row-active">
+                                       <children>
+                                          <StackPane maxHeight="36.0" maxWidth="36.0" minHeight="36.0" minWidth="36.0" prefHeight="36.0" prefWidth="36.0" style="-fx-background-color: #DBEAFE; -fx-background-radius: 999;">
+                                             <children>
+                                                <FontAwesomeIcon fill="#2563EB" glyphName="GLOBE" size="1.2em" />
+                                             </children>
+                                          </StackPane>
+                                          <VBox spacing="1.0" HBox.hgrow="ALWAYS">
+                                             <children>
+                                                <Label style="-fx-font-weight: bold; -fx-font-size: 13.5px; -fx-text-fill: #0F172A;" text="Chat Tổng" />
+                                                <Label styleClass="text-caption" text="Phòng trò chuyện chung" />
+                                             </children>
+                                          </VBox>
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+                              <Separator />
+                              <ScrollPane fx:id="scroll_Clients" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+                                 <content>
+                                    <VBox fx:id="client_List" spacing="4.0">
+                                       <padding>
+                                          <Insets bottom="10.0" left="8.0" right="8.0" top="8.0" />
+                                       </padding>
+                                    </VBox>
+                                 </content>
+                              </ScrollPane>
+                           </children>
+                        </VBox>
+                     </left>
+
+                     <center>
+                        <BorderPane styleClass="chat-main" BorderPane.alignment="CENTER">
+                           <top>
+                              <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="chat-topbar" BorderPane.alignment="CENTER">
+                                 <padding>
+                                    <Insets bottom="10.0" left="18.0" right="18.0" top="10.0" />
+                                 </padding>
+                                 <children>
+                                    <StackPane fx:id="chatHeaderAvatarHost" maxHeight="40.0" maxWidth="40.0" minHeight="40.0" minWidth="40.0" prefHeight="40.0" prefWidth="40.0" />
+                                    <VBox spacing="1.0" HBox.hgrow="ALWAYS">
+                                       <children>
+                                          <Label fx:id="label_Name" styleClass="text-title-md" text="Chat Tổng" />
+                                          <Label fx:id="chatTargetStatusLabel" styleClass="text-caption" text="Phòng trò chuyện chung" />
+                                       </children>
+                                    </VBox>
+                                 </children>
+                              </HBox>
+                           </top>
+
+                           <center>
+                              <StackPane BorderPane.alignment="CENTER">
+                                 <children>
+                                    <ScrollPane fx:id="scroll_All" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED">
+                                       <content>
+                                          <VBox fx:id="chat_List_All" spacing="8.0">
+                                             <padding>
+                                                <Insets bottom="14.0" left="18.0" right="18.0" top="14.0" />
+                                             </padding>
+                                          </VBox>
+                                       </content>
+                                    </ScrollPane>
+                                    <ScrollPane fx:id="scroll_one" fitToWidth="true" hbarPolicy="NEVER" managed="false" vbarPolicy="AS_NEEDED" visible="false">
+                                       <content>
+                                          <VBox fx:id="chat_List" spacing="8.0">
+                                             <padding>
+                                                <Insets bottom="14.0" left="18.0" right="18.0" top="14.0" />
+                                             </padding>
+                                          </VBox>
+                                       </content>
+                                    </ScrollPane>
+                                    <VBox fx:id="chatStateOverlay" alignment="CENTER" managed="false" maxHeight="220.0" maxWidth="340.0" spacing="10.0" styleClass="empty-state-box" visible="false">
+                                       <children>
+                                          <ProgressIndicator fx:id="chatStateSpinner" managed="false" prefHeight="28.0" prefWidth="28.0" visible="false" />
+                                          <Label fx:id="chatStateTitle" styleClass="empty-state-title" text="Chưa có tin nhắn" wrapText="true" />
+                                          <Label fx:id="chatStateSubtitle" styleClass="empty-state-subtitle" text="" wrapText="true" />
+                                          <Button fx:id="chatStateRetryBtn" managed="false" mnemonicParsing="false" onAction="#retryCurrentChatHistory" styleClass="btn-secondary" text="Thử lại" visible="false" />
+                                       </children>
+                                    </VBox>
+                                 </children>
+                              </StackPane>
+                           </center>
+
+                           <bottom>
+                              <VBox spacing="8.0" styleClass="chat-composer" BorderPane.alignment="CENTER">
+                                 <padding>
+                                    <Insets bottom="12.0" left="16.0" right="16.0" top="10.0" />
+                                 </padding>
+                                 <children>
+                                    <HBox fx:id="recordingBar" alignment="CENTER_LEFT" managed="false" spacing="10.0" styleClass="recording-bar" visible="false">
+                                       <children>
+                                          <FontAwesomeIcon fill="#DC2626" glyphName="MICROPHONE" size="1.15em" />
+                                          <Label fx:id="recordingStatusLabel" styleClass="text-body" text="Đang ghi âm..." HBox.hgrow="ALWAYS" />
+                                          <Button fx:id="cancelVoiceBtn" mnemonicParsing="false" onAction="#cancelVoiceRecording" styleClass="btn-ghost" text="Hủy" />
+                                          <Button fx:id="sendVoiceBtn" mnemonicParsing="false" onAction="#clickIconVoice" styleClass="btn-danger" text="Gửi ghi âm" />
+                                       </children>
+                                    </HBox>
+                                    <Label fx:id="chatSendStatusLabel" managed="false" styleClass="text-caption" text="" visible="false" />
+                                    <HBox alignment="CENTER_LEFT" spacing="8.0">
+                                       <children>
+                                          <Button fx:id="btnChatImage" mnemonicParsing="false" onAction="#clickIconPicture" styleClass="btn-icon">
+                                             <graphic>
+                                                <FontAwesomeIcon fill="#475569" glyphName="IMAGE" size="1.15em" />
+                                             </graphic>
+                                             <tooltip>
+                                                <Tooltip text="Gửi ảnh" />
+                                             </tooltip>
+                                          </Button>
+                                          <Button fx:id="btnChatFile" mnemonicParsing="false" onAction="#clickIconFile" styleClass="btn-icon">
+                                             <graphic>
+                                                <FontAwesomeIcon fill="#475569" glyphName="PAPERCLIP" size="1.15em" />
+                                             </graphic>
+                                             <tooltip>
+                                                <Tooltip text="Gửi tệp đính kèm" />
+                                             </tooltip>
+                                          </Button>
+                                          <Button fx:id="btnChatVoice" mnemonicParsing="false" onAction="#clickIconVoice" styleClass="btn-icon">
+                                             <graphic>
+                                                <FontAwesomeIcon fx:id="voiceMicIcon" fill="#475569" glyphName="MICROPHONE" size="1.15em" />
+                                             </graphic>
+                                             <tooltip>
+                                                <Tooltip text="Ghi âm giọng nói" />
+                                             </tooltip>
+                                          </Button>
+                                          <TextField fx:id="txt_Content" onAction="#sentContent" promptText="Nhập tin nhắn..." styleClass="input-field" HBox.hgrow="ALWAYS" />
+                                          <Button fx:id="btnSendText" graphicTextGap="6.0" mnemonicParsing="false" onAction="#sentContent" styleClass="btn-primary" text="Gửi">
+                                             <graphic>
+                                                <FontAwesomeIcon fill="WHITE" glyphName="PAPER_PLANE" size="1.0em" />
+                                             </graphic>
+                                          </Button>
+                                       </children>
+                                    </HBox>
+                                 </children>
+                              </VBox>
+                           </bottom>
+                        </BorderPane>
+                     </center>
+                  </BorderPane>
+
+                  <!-- 3. NOTIFICATIONS VIEW -->
+                  <VBox fx:id="pane_Thong_Bao" managed="false" spacing="14.0" styleClass="app-bg-muted" visible="false">
+                     <padding>
+                        <Insets bottom="20.0" left="24.0" right="24.0" top="18.0" />
+                     </padding>
+                     <children>
+                        <HBox alignment="CENTER_LEFT" maxWidth="720.0" spacing="8.0" styleClass="subtab-bar">
+                           <children>
+                              <Button fx:id="notifFilterAllBtn" mnemonicParsing="false" onAction="#showAllNotifications" styleClass="subtab-btn-active" text="Tất cả" />
+                              <Button fx:id="notifFilterUnreadBtn" mnemonicParsing="false" onAction="#showUnreadNotifications" styleClass="subtab-btn" text="Chưa đọc (0)" />
+                              <Region HBox.hgrow="ALWAYS" />
+                              <Button fx:id="markAllNotifReadBtn" mnemonicParsing="false" onAction="#markAllNotificationsRead" styleClass="btn-ghost" text="Đánh dấu tất cả đã đọc" />
+                           </children>
+                        </HBox>
+                        <ScrollPane fx:id="scroll_Notifications" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+                           <content>
+                              <StackPane>
+                                 <padding>
+                                    <Insets bottom="16.0" left="2.0" right="2.0" top="2.0" />
+                                 </padding>
+                                 <children>
+                                    <VBox fx:id="notifListBox" maxWidth="720.0" spacing="10.0" />
+                                 </children>
+                              </StackPane>
+                           </content>
+                        </ScrollPane>
+                     </children>
+                  </VBox>
+
+                  <!-- 4. FRIENDS VIEW -->
+                  <VBox fx:id="pane_Friend" managed="false" spacing="14.0" styleClass="app-bg-muted" visible="false">
+                     <padding>
+                        <Insets bottom="20.0" left="24.0" right="24.0" top="18.0" />
+                     </padding>
+                     <children>
+                        <VBox spacing="10.0" styleClass="surface-card">
+                           <padding>
+                              <Insets bottom="14.0" left="14.0" right="14.0" top="14.0" />
+                           </padding>
+                           <children>
+                              <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                 <children>
+                                    <TextField fx:id="searchFriendField" onAction="#searchFriends" promptText="Tìm kiếm người dùng theo tên đăng nhập..." styleClass="search-field" HBox.hgrow="ALWAYS" />
+                                    <Button fx:id="searchFriendBtn" graphicTextGap="6.0" mnemonicParsing="false" onAction="#searchFriends" styleClass="btn-primary" text="Tìm kiếm">
+                                       <graphic>
+                                          <FontAwesomeIcon fill="WHITE" glyphName="SEARCH" size="1.0em" />
+                                       </graphic>
+                                    </Button>
+                                 </children>
+                              </HBox>
+                              <VBox fx:id="searchResultsSection" managed="false" spacing="8.0" visible="false">
+                                 <children>
+                                    <HBox alignment="CENTER_LEFT">
+                                       <children>
+                                          <Label fx:id="searchResultsTitle" styleClass="field-label" text="Kết quả tìm kiếm" HBox.hgrow="ALWAYS" />
+                                          <Button mnemonicParsing="false" onAction="#clearFriendSearch" styleClass="btn-ghost" text="Đóng" />
+                                       </children>
+                                    </HBox>
+                                    <VBox fx:id="vBox_Search_Friend" spacing="8.0" />
+                                 </children>
+                              </VBox>
+                           </children>
+                        </VBox>
+
+                        <HBox alignment="CENTER_LEFT" spacing="6.0" styleClass="subtab-bar">
+                           <children>
+                              <Button fx:id="tabFriendsBtn" mnemonicParsing="false" onAction="#showFriendsTab" styleClass="subtab-btn-active" text="Bạn bè (0)" />
+                              <Button fx:id="tabRequestsBtn" mnemonicParsing="false" onAction="#showRequestsTab" styleClass="subtab-btn" text="Lời mời nhận được (0)" />
+                              <Button fx:id="tabSentBtn" mnemonicParsing="false" onAction="#showSentTab" styleClass="subtab-btn" text="Lời mời đã gửi (0)" />
+                              <Button fx:id="tabSuggestBtn" mnemonicParsing="false" onAction="#showSuggestTab" styleClass="subtab-btn" text="Đề xuất kết bạn" />
+                              <Region HBox.hgrow="ALWAYS" />
+                              <Button fx:id="refreshFriendsBtn" graphicTextGap="6.0" mnemonicParsing="false" onAction="#refreshFriendsData" styleClass="btn-ghost" text="Làm mới">
+                                 <graphic>
+                                    <FontAwesomeIcon fill="#64748B" glyphName="REFRESH" size="0.95em" />
+                                 </graphic>
+                              </Button>
+                           </children>
+                        </HBox>
+
+                        <ScrollPane fx:id="scroll_Friends" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+                           <content>
+                              <StackPane>
+                                 <padding>
+                                    <Insets bottom="8.0" left="2.0" right="2.0" top="2.0" />
+                                 </padding>
+                                 <children>
+                                    <VBox fx:id="vbox_List_Friend" spacing="8.0" />
+                                    <VBox fx:id="vBox_Accept_Friend" managed="false" spacing="8.0" visible="false" />
+                                    <VBox fx:id="vBox_Sent_Friend" managed="false" spacing="8.0" visible="false" />
+                                    <VBox fx:id="vBox_Suggest_Friend" managed="false" spacing="8.0" visible="false" />
+                                 </children>
+                              </StackPane>
+                           </content>
+                        </ScrollPane>
+                     </children>
+                  </VBox>
+
+                  <!-- 5. PROFILE VIEW -->
+                  <StackPane fx:id="pane_Trang_Ca_Nhan" managed="false" styleClass="app-bg-muted" visible="false">
+                     <children>
+                        <ScrollPane fx:id="scroll_Profile" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED">
+                           <content>
+                              <StackPane styleClass="app-bg-muted">
+                                 <padding>
+                                    <Insets bottom="24.0" left="24.0" right="24.0" top="20.0" />
+                                 </padding>
+                                 <children>
+                                    <VBox fx:id="chat_List_Trang_Ca_Nhan" alignment="TOP_CENTER" maxWidth="700.0" spacing="16.0" />
+                                 </children>
+                              </StackPane>
+                           </content>
+                        </ScrollPane>
+                     </children>
+                  </StackPane>
                </children>
-            </Pane>
-            <Separator layoutX="212.0" layoutY="85.0" prefHeight="4.0" prefWidth="714.0" />
-            <ScrollPane fx:id="scroll_one" fitToWidth="true" hbarPolicy="NEVER" layoutX="214.0" layoutY="89.0" prefHeight="561.0" prefWidth="714.0" vbarPolicy="AS_NEEDED" visible="false">
-               <content>
-                  <VBox fx:id="chat_List" minHeight="559.0" />
-               </content>
-            </ScrollPane>
-            <Separator layoutX="212.0" layoutY="696.0" prefHeight="4.0" prefWidth="714.0" />
-            <TextField fx:id="txt_Content" layoutX="243.0" layoutY="704.0" onAction="#sentContent" prefHeight="33.0" prefWidth="364.0" promptText="Nhập tin nhắn để trò chuyện với bạn bè ngay nào !" />
-            <FontAwesomeIcon glyphName="IMAGE" layoutX="231.0" layoutY="682.0" onMouseClicked="#clickIconPicture" size="1.6em" styleClass="icon" />
-            <FontAwesomeIcon glyphName="FILE_ALT" layoutX="273.0" layoutY="683.0" onMouseClicked="#clickIconFile" size="1.4em" styleClass="icon" />
-            <FontAwesomeIcon glyphName="MICROPHONE" layoutX="306.0" layoutY="682.0" onMouseClicked="#clickIconVoice" size="1.5em" styleClass="icon" />
-            <FontAwesomeIcon glyphName="PAPER_PLANE" layoutX="877.0" layoutY="733.0" onMouseClicked="#sentContent" size="1.5em" styleClass="icon" />
-            <FontAwesomeIcon glyphName="VIDEO_CAMERA" layoutX="337.0" layoutY="682.0" size="1.4em" styleClass="icon" />
-            <ScrollPane fx:id="scroll_All" fitToWidth="true" hbarPolicy="NEVER" layoutX="214.0" layoutY="89.0" prefHeight="561.0" prefWidth="714.0" vbarPolicy="AS_NEEDED" visible="true">
-               <content>
-                  <VBox fx:id="chat_List_All" minHeight="559.0" />
-               </content>
-            </ScrollPane>
-            <Separator layoutX="214.0" layoutY="648.0" prefHeight="4.0" prefWidth="714.0" />
-         </children>
-      </Pane>
-      <Pane fx:id="pane_Bai_Viet" layoutX="269.0" layoutY="30.0" prefHeight="748.0" prefWidth="929.0" visible="false">
-         <children>
-            <ScrollPane fx:id="scroll_Posts" fitToWidth="true" hbarPolicy="NEVER" prefHeight="747.0" prefWidth="929.0" vbarPolicy="AS_NEEDED">
-               <content>
-                  <VBox fx:id="chat_List_Add" minHeight="745.0" />
-               </content>
-            </ScrollPane>
-         </children>
-      </Pane>
-      <Pane fx:id="pane_Trang_Ca_Nhan" layoutX="269.0" layoutY="30.0" prefHeight="748.0" prefWidth="929.0" visible="false">
-         <children>
-            <ScrollPane fx:id="scroll_Profile" fitToWidth="true" hbarPolicy="NEVER" layoutY="32.0" prefHeight="719.0" prefWidth="929.0" vbarPolicy="AS_NEEDED">
-               <content>
-                  <VBox fx:id="chat_List_Trang_Ca_Nhan" minHeight="717.0" />
-               </content>
-            </ScrollPane>
-            <Button fx:id="add_Bv" layoutX="2.0" layoutY="1.0" mnemonicParsing="false" onAction="#them_Bai_Viet" prefHeight="4.0" prefWidth="926.0" text="Thêm bài viết của bạn +" />
-         </children>
-      </Pane>
-      <Pane fx:id="pane_Friend" layoutX="269.0" layoutY="30.0" prefHeight="748.0" prefWidth="929.0" visible="false">
-         <children>
-            <Pane layoutX="32.0" layoutY="29.0" prefHeight="326.0" prefWidth="410.0" styleClass="pane_Friend">
-               <children>
-                  <Label layoutX="22.0" layoutY="17.0" text="Tìm bạn bè">
-                     <font>
-                        <Font name="Bauhaus 93" size="22.0" />
-                     </font>
-                  </Label>
-                  <Separator layoutY="52.0" prefHeight="4.0" prefWidth="410.0" />
-                  <TextField fx:id="searchFriendField" layoutX="148.0" layoutY="8.0" promptText="Tìm Kiếm" />
-                  <ScrollPane fx:id="Scr" fitToWidth="true" hbarPolicy="NEVER" layoutX="22.0" layoutY="72.0" prefHeight="236.0" prefWidth="366.0" styleClass="Scr" vbarPolicy="AS_NEEDED">
-                     <content>
-                        <VBox fx:id="vBox_Search_Friend" minHeight="234.0" />
-                     </content>
-                  </ScrollPane>
-                  <Button layoutX="306.0" layoutY="8.0" mnemonicParsing="false" onAction="#searchFriends" text="Search" />
-               </children>
-            </Pane>
-            <Pane layoutX="32.0" layoutY="380.0" prefHeight="339.0" prefWidth="410.0" styleClass="pane_Friend">
-               <children>
-                  <Label layoutX="22.0" layoutY="16.0" text="Đề xuất kết bạn">
-                     <font>
-                        <Font name="Bauhaus 93" size="22.0" />
-                     </font>
-                  </Label>
-                  <Button layoutX="296.0" layoutY="8.0" mnemonicParsing="false" onAction="#loadSuggestedFriends" text="Làm mới" />
-                  <Separator layoutY="47.0" prefHeight="4.0" prefWidth="410.0" />
-                  <ScrollPane fx:id="scroll_Suggest" fitToWidth="true" hbarPolicy="NEVER" layoutX="22.0" layoutY="72.0" prefHeight="244.0" prefWidth="366.0" styleClass="Scr" vbarPolicy="AS_NEEDED">
-                     <content>
-                        <VBox fx:id="vBox_Suggest_Friend" minHeight="242.0" />
-                     </content>
-                  </ScrollPane>
-               </children>
-            </Pane>
-            <Pane layoutX="474.0" layoutY="29.0" prefHeight="326.0" prefWidth="424.0" styleClass="pane_Friend">
-               <children>
-                  <Label layoutX="14.0" layoutY="17.0" text="Xác nhận bạn bè">
-                     <font>
-                        <Font name="Bauhaus 93" size="22.0" />
-                     </font>
-                  </Label>
-                  <Separator layoutY="52.0" prefHeight="4.0" prefWidth="424.0" />
-                  <ScrollPane fx:id="scroll_Accept" fitToWidth="true" hbarPolicy="NEVER" layoutX="22.0" layoutY="80.0" prefHeight="227.0" prefWidth="380.0" styleClass="Scr" vbarPolicy="AS_NEEDED">
-                     <content>
-                        <VBox fx:id="vBox_Accept_Friend" minHeight="225.0" />
-                     </content>
-                  </ScrollPane>
-               </children>
-            </Pane>
-            <Pane layoutX="474.0" layoutY="380.0" prefHeight="339.0" prefWidth="424.0" styleClass="pane_Friend">
-               <children>
-                  <Label layoutX="14.0" layoutY="16.0" text="Danh sách bạn bè">
-                     <font>
-                        <Font name="Bauhaus 93" size="22.0" />
-                     </font>
-                  </Label>
-                  <Separator layoutY="47.0" prefHeight="4.0" prefWidth="424.0" />
-                  <ScrollPane fx:id="scroll_Friends" fitToWidth="true" hbarPolicy="NEVER" layoutX="22.0" layoutY="72.0" prefHeight="244.0" prefWidth="380.0" styleClass="Scr" vbarPolicy="AS_NEEDED">
-                     <content>
-                        <VBox fx:id="vbox_List_Friend" minHeight="242.0" />
-                     </content>
-                  </ScrollPane>
-               </children>
-            </Pane>
-         </children>
-      </Pane>
-   </children>
-</Pane>
+            </StackPane>
+         </center>
+      </BorderPane>
+   </center>
+</BorderPane>

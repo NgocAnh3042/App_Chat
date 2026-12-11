@@ -8,8 +8,13 @@ public class Comment {
     private final String avatarUrl;
     private final String content;
     private final String createdAt;
+    private final boolean hidden;
 
     public Comment(String id, String postId, String userId, String username, String avatarUrl, String content, String createdAt) {
+        this(id, postId, userId, username, avatarUrl, content, createdAt, false);
+    }
+
+    public Comment(String id, String postId, String userId, String username, String avatarUrl, String content, String createdAt, boolean hidden) {
         this.id = id != null ? id : "";
         this.postId = postId != null ? postId : "";
         this.userId = userId != null ? userId : "";
@@ -17,6 +22,7 @@ public class Comment {
         this.avatarUrl = avatarUrl != null ? avatarUrl : "";
         this.content = content != null ? content : "";
         this.createdAt = createdAt != null ? createdAt : "";
+        this.hidden = hidden;
     }
 
     public String getId() { return id; }
@@ -26,4 +32,5 @@ public class Comment {
     public String getAvatarUrl() { return avatarUrl; }
     public String getContent() { return content; }
     public String getCreatedAt() { return createdAt; }
+    public boolean isHidden() { return hidden; }
 }
